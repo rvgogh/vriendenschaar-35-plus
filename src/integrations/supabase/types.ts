@@ -25,6 +25,7 @@ export type Database = {
           season_id: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           duty_date: string
@@ -85,8 +86,9 @@ export type Database = {
           name: string
           sketch: string | null
           tactical: boolean
-          variants: Json
+          variants: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           category: string
@@ -102,7 +104,7 @@ export type Database = {
           name: string
           sketch?: string | null
           tactical?: boolean
-          variants?: Json
+          variants?: NonNullable<Json>
         }
         Update: {
           active?: boolean
@@ -119,7 +121,7 @@ export type Database = {
           name?: string
           sketch?: string | null
           tactical?: boolean
-          variants?: Json
+          variants?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -129,6 +131,7 @@ export type Database = {
           player_id: number
           status: Database["public"]["Enums"]["event_attendance_status"]
         }
+        ComputedFields: never
         Insert: {
           event_id: number
           player_id: number
@@ -168,6 +171,7 @@ export type Database = {
           subtitle: string | null
           title: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           description?: string | null
@@ -210,6 +214,7 @@ export type Database = {
           start_time: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           arrival_time?: string | null
           id?: number
@@ -244,6 +249,7 @@ export type Database = {
           tier: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           player_id: number
           tier?: string
@@ -270,6 +276,7 @@ export type Database = {
           player_id: number
           status: Database["public"]["Enums"]["player_status"]
         }
+        ComputedFields: never
         Insert: {
           match_id: number
           player_id: number
@@ -304,6 +311,7 @@ export type Database = {
           team: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           player_id: number
           positions?: string[]
@@ -333,6 +341,7 @@ export type Database = {
           name: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           id?: number
           knvb_member?: boolean
@@ -355,6 +364,7 @@ export type Database = {
           id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_name?: string | null
@@ -381,6 +391,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           auth: string
           created_at?: string | null
@@ -410,6 +421,7 @@ export type Database = {
           start_date: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           end_date: string
@@ -437,6 +449,7 @@ export type Database = {
           radius_meters: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           id?: number
           latitude: number
@@ -463,6 +476,7 @@ export type Database = {
           plan_id: string
           position: number
         }
+        ComputedFields: never
         Insert: {
           drill_id: string
           id?: string
@@ -506,6 +520,7 @@ export type Database = {
           training_id: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -547,6 +562,7 @@ export type Database = {
           verified_latitude: number | null
           verified_longitude: number | null
         }
+        ComputedFields: never
         Insert: {
           player_id: number
           status: Database["public"]["Enums"]["training_status"]
@@ -587,6 +603,7 @@ export type Database = {
           player_id: number
           side: string
         }
+        ComputedFields: never
         Insert: {
           field: number
           plan_id: string
@@ -622,6 +639,7 @@ export type Database = {
           season_id: number | null
           training_at: string
         }
+        ComputedFields: never
         Insert: {
           id?: number
           season_id?: number | null
@@ -649,6 +667,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -669,7 +688,7 @@ export type Database = {
     }
     Functions: {
       admin_list_players: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           id: number
           knvb_member: boolean
@@ -678,7 +697,7 @@ export type Database = {
         }[]
       }
       admin_list_trainer_player_ids: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           player_id: number
           role: string
@@ -688,9 +707,9 @@ export type Database = {
         Args: { _enabled: boolean; _player_id: number }
         Returns: undefined
       }
-      get_my_level: { Args: never; Returns: string }
+      get_my_level: { Args: Record<PropertyKey, never>; Returns: string }
       get_my_player: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           id: number
           knvb_member: boolean
