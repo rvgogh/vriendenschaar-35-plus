@@ -29,3 +29,10 @@
 - [x] Status Gepland / Gespeeld / Afgelast zichtbaar op homepage en in het wedstrijdenoverzicht; afgelaste wedstrijd toont melding en telt niet mee in de statistieken.
 - [x] Zes regeltests geslaagd; typecheck en build zonder fouten.
 - [ ] Ingelogd controleren op homepage en Mijn Wedstrijden — geblokkeerd: externe Supabase biedt hier geen testsessie.
+
+# Twee wedstrijdteams vanaf februari 2027
+- [ ] Per speler trainingslid / team 1 / team 2 instellen.
+- [ ] Wedstrijdavonden met eigen team, locatie en tijden beheren.
+- [ ] Eigen-teamaanmeldingen en gastspeleraanmeldingen beveiligen en tonen.
+- [ ] Statistieken, homepage en kalender op teams afstemmen; regeltests uitvoeren.
+- [ ] Ingelogde opslag en teruglezen controleren.
