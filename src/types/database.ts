@@ -4,7 +4,7 @@ import { Tables, Enums } from "@/integrations/supabase/types";
 // Non-sensitive player fields readable by any signed-in user.
 // The linked auth account id (user_id) is only available for your own player
 // (get_my_player) or to superusers (admin_list_players).
-export type PublicPlayer = Omit<Tables<'players'>, 'user_id'>;
+export type PublicPlayer = Omit<Tables<'players'>, 'user_id' | 'match_team'> & { match_team?: number | null };
 export type Player = PublicPlayer & { user_id?: string | null };
 export type Match = Tables<'matches'>;
 export type Training = Tables<'trainings'>;

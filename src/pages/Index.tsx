@@ -10,7 +10,8 @@ import { toast } from "@/components/ui/sonner";
 import { PlayerStatus, TrainingAttendanceStatus, EventAttendanceStatus } from "@/types";
 import { useMyPlayer, useUpcomingMatches, useUpcomingTrainings, useUpcomingEvents, useTodaysTrainings } from "@/hooks/useData";
 import { formatDate } from "@/lib/datetime";
-import { isOpenToAllPlayers, canPlayMatch, isMatchCancelled } from "@/lib/matchHelpers";
+import { canPlayMatch, canGuestMatch, countMatchStatuses, isMatchCancelled, matchTeamLabel, usesMatchTeams } from "@/lib/matchHelpers";
+import type { Match } from '@/types';
 import MatchStatusBadge from "@/components/MatchStatusBadge";
 
 import { AttendanceButtons } from "@/components/AttendanceButtons";
@@ -169,20 +170,14 @@ const fetchTrainingStatusCounts = async (trainingId: number) => {
   return { yesCount };
 };
 
-const fetchMatchStatusCounts = async (matchId: number, opponent: string | null) => {
-  const openToAll = isOpenToAllPlayers(opponent);
-  let q = supabase
-    .from("player_statuses")
-    .select(`status, players!inner(knvb_member)`)
-    .eq("match_id", matchId);
-
-  const { data: statuses, error } = await q;
-
-  if (error) return { inCount: 0, supporterCount: 0 };
-
-  const inCount = (statuses || []).filter(s => s.status === 'IN' && (openToAll || s.players.knvb_member)).length;
-  const supporterCount = (statuses || []).filter(s => s.status === 'SUPPORTER').length;
-  return { inCount, supporterCount };
+const fetchMatchStatusCounts = async (match: Pick<Match, 'id' | 'opponent' | 'team' | 'match_date'>) => {
+  const [statuses, players] = await Promise.all([
+    supabase.from('player_statuses').select('player_id, status').eq('match_id', match.id),
+    supabase.from('players').select('id, knvb_member, match_team'),
+  ]);
+  if (statuses.error) throw statuses.error;
+  if (players.error) throw players.error;
+  return countMatchStatuses(players.data ?? [], statuses.data ?? [], match.opponent, match);
 };
 
 const Index = () => {
@@ -286,7 +281,7 @@ const Index = () => {
     queryFn: async () => {
       const countsMap = new Map();
       for (const match of matchesWithPresence) {
-        const counts = await fetchMatchStatusCounts(match.id, match.opponent);
+        const counts = await fetchMatchStatusCounts(match);
         countsMap.set(match.id, counts);
       }
       return countsMap;
@@ -299,6 +294,8 @@ const Index = () => {
       updateMatchStatus(myPlayer!.id, matchId, status),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['matchesWithPresence'] });
+      queryClient.invalidateQueries({ queryKey: ['matchPlayers'] });
+      queryClient.invalidateQueries({ queryKey: ['matchStatsAll'] });
       toast.success("Je aanwezigheid voor de wedstrijd is bijgewerkt.");
     },
     onError: () => {
@@ -522,8 +519,8 @@ const Index = () => {
               {matchesWithPresence.length > 0 ? (
                 <div className="space-y-3">
                   {matchesWithPresence.map((match) => {
-                    const matchCounts = matchStatusCountsMap?.get(match.id) || { inCount: 0, supporterCount: 0 };
-                    const inCount = matchCounts.inCount;
+                    const matchCounts = matchStatusCountsMap?.get(match.id) || { inCount: 0, guestCount: 0, supporterCount: 0 };
+                    const inCount = matchCounts.inCount + matchCounts.guestCount;
                     const needed = 7;
                     const hasEnough = inCount >= needed;
                     
@@ -536,12 +533,15 @@ const Index = () => {
                         <div className="flex flex-wrap gap-2 items-center mb-2">
                           <div className="flex-1 min-w-0">
                             <p className="font-medium text-sm">{match.opponent}</p>
+                            <p className="text-xs font-medium text-primary">{matchTeamLabel(match.team)}{usesMatchTeams(match) && myPlayer.match_team !== match.team ? ' · Gastaanmelding' : ''}</p>
                             <p className="text-xs text-muted-foreground">{formatDate(match.match_date)}</p>
+                            <p className="text-xs text-muted-foreground">{match.start_time?.slice(0, 5)} · 📍 {match.location || 'Locatie onbekend'}</p>
                             <MatchStatusBadge status={match.match_status} className="mt-1" />
                           </div>
                           <div className="flex gap-1" onClick={(e) => e.stopPropagation()}>
                             <AttendanceButtons variant="match" currentStatus={match.status}
-                              canPlay={!!myPlayer && canPlayMatch(myPlayer, match.opponent)}
+                              canPlay={canPlayMatch(myPlayer, match.opponent, match)}
+                              canGuest={canGuestMatch(myPlayer, match)}
                               onStatusChange={status => handleMatchStatusChange(match.id, status as PlayerStatus)} />
                           </div>
                         </div>
@@ -549,6 +549,7 @@ const Index = () => {
                           <div className="flex items-center justify-between">
                             <span className="text-sm text-muted-foreground">
                               {inCount} speler(s) beschikbaar
+                              {matchCounts.guestCount > 0 && <span className="block text-primary">🙋 waarvan {matchCounts.guestCount} gastspeler(s)</span>}
                               {matchCounts.supporterCount > 0 && <span className="block text-primary">📣 {matchCounts.supporterCount} supporter(s)</span>}
                             </span>
                             {isMatchCancelled(match.match_status) ? (

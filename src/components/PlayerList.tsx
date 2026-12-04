@@ -3,13 +3,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { PlayerStatus, PlayerWithStatus } from "@/types";
 import PlayerCard from "./PlayerCard";
 import { toast } from "@/components/ui/sonner";
-import { canPlayMatch } from "@/lib/matchHelpers";
+import { canPlayMatch, canGuestMatch } from "@/lib/matchHelpers";
 
 const fetchPlayersWithStatus = async (matchId: number): Promise<PlayerWithStatus[]> => {
     // Determine if this match allows all players (e.g. Gecu cup) or KNVB members only
     const { data: match, error: matchError } = await supabase
         .from("matches")
-        .select("opponent")
+        .select("opponent, team, match_date")
         .eq("id", matchId)
         .single();
     if (matchError) throw matchError;
@@ -18,7 +18,7 @@ const fetchPlayersWithStatus = async (matchId: number): Promise<PlayerWithStatus
 
     let playersQuery = supabase
         .from("players")
-        .select("id, name, knvb_member")
+        .select("id, name, knvb_member, match_team")
         .order('name', { ascending: true });
     const { data: players, error: playersError } = await playersQuery;
     if (playersError) throw playersError;
@@ -34,7 +34,8 @@ const fetchPlayersWithStatus = async (matchId: number): Promise<PlayerWithStatus
     return (players || []).map(p => ({
         ...p,
         status: statusMap.get(p.id) || "UNKNOWN",
-        canPlay: canPlayMatch(p, match?.opponent),
+        canPlay: canPlayMatch(p, match?.opponent, match),
+        canGuest: canGuestMatch(p, match),
     }));
 };
 
@@ -84,6 +85,7 @@ const PlayerList = ({ matchId }: { matchId: number }) => {
             player={player}
             onStatusChange={handleStatusChange}
             canPlay={(player as PlayerWithStatus & { canPlay: boolean }).canPlay}
+            canGuest={(player as PlayerWithStatus & { canGuest: boolean }).canGuest}
           />
         ))}
       </div>

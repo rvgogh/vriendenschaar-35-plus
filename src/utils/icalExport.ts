@@ -6,6 +6,9 @@ export interface MatchForICal {
   match_date: string | null;
   start_time: string | null;
   arrival_time: string | null;
+  team?: number;
+  location?: string | null;
+  status?: string;
 }
 
 // Helper function to format date and time for iCal format (YYYYMMDDTHHMMSSZ)
@@ -69,9 +72,10 @@ const createICalEvent = (match: MatchForICal): string => {
     `DTSTAMP:${formatDateTimeForICal(new Date())}`,
     `DTSTART:${startFormatted}`,
     `DTEND:${endFormatted}`,
-    `SUMMARY:${escapeICalText(`Wedstrijd - ${match.opponent}`)}`,
+    `SUMMARY:${escapeICalText(`Wedstrijd${match.team ? ` team ${match.team}` : ''} - ${match.opponent}`)}`,
     `DESCRIPTION:${escapeICalText(description)}`,
-    'LOCATION:Sportpark',
+    `LOCATION:${escapeICalText(match.location || 'Locatie nog onbekend')}`,
+    ...(match.status === 'cancelled' ? ['STATUS:CANCELLED'] : []),
     'END:VEVENT',
   ]);
 };

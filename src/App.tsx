@@ -29,6 +29,7 @@ import TrainingPrintPage from "./pages/TrainingPrintPage";
 import DrillsPage from "./pages/DrillsPage";
 import MyPositionsPage from "./pages/MyPositionsPage";
 import DrillPage from "./pages/DrillPage";
+import MatchManagementPage from "./pages/MatchManagementPage";
 
 const queryClient = new QueryClient();
 
@@ -83,6 +84,7 @@ const App = () => (
                             <AdminStatisticsPage />
                           </ProtectedRoute>
                         } />
+                        <Route path="/admin/matches" element={<ProtectedRoute><MatchManagementPage /></ProtectedRoute>} />
                         <Route path="/my-training" element={
                           <ProtectedRoute>
                             <MyTrainingPage />

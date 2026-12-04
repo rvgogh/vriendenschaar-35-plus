@@ -1,7 +1,7 @@
 import { useAuth } from "@/hooks/useAuth";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { PlayerStatus, PlayerWithStatus, Match } from "@/types";
+import { PlayerStatus, PlayerWithStatus, Match, Player } from "@/types";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/sonner";
@@ -17,14 +17,15 @@ import { StatusOverview, StatusCount } from "@/components/StatusOverview";
 import { EmptyState } from "@/components/EmptyState";
 import { useMyPlayer, useUpcomingMatches } from "@/hooks/useData";
 import { formatDateLong, formatTime } from "@/lib/datetime";
-import { canPlayMatch, isMatchCancelled } from "@/lib/matchHelpers";
+import { canPlayMatch, canGuestMatch, isMatchCancelled, matchTeamLabel, usesMatchTeams } from "@/lib/matchHelpers";
 import MatchStatusBadge from "@/components/MatchStatusBadge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 
-const fetchPlayersWithMatchStatus = async (matchId: number, opponent: string | null): Promise<PlayerWithStatus[]> => {
+const fetchPlayersWithMatchStatus = async (match: Match): Promise<PlayerWithStatus[]> => {
   let playersQuery = supabase
     .from("players")
-    .select("id, name, knvb_member")
+    .select("id, name, knvb_member, match_team")
     .order('name', { ascending: true });
   const { data: players, error: playersError } = await playersQuery;
   if (playersError) throw playersError;
@@ -32,12 +33,12 @@ const fetchPlayersWithMatchStatus = async (matchId: number, opponent: string | n
   const { data: statuses, error: statusesError } = await supabase
     .from("player_statuses")
     .select("*")
-    .eq("match_id", matchId);
+    .eq("match_id", match.id);
   if (statusesError) throw statusesError;
 
   const statusMap = new Map((statuses || []).map(s => [s.player_id, s.status]));
 
-  return (players || []).filter(p => canPlayMatch(p, opponent) || statusMap.get(p.id) === "SUPPORTER").map(p => ({
+  return (players || []).filter(p => canPlayMatch(p, match.opponent, match) || statusMap.get(p.id) === "SUPPORTER" || statusMap.get(p.id) === "GUEST").map(p => ({
     ...p,
     status: statusMap.get(p.id) || "UNKNOWN",
   }));
@@ -45,7 +46,7 @@ const fetchPlayersWithMatchStatus = async (matchId: number, opponent: string | n
 
 const MatchCard = ({ match, myPlayer, onStatusChange }: {
   match: Match;
-  myPlayer: any;
+  myPlayer: Player;
   onStatusChange: (matchId: number, status: PlayerStatus) => void;
 }) => {
   const isMobile = useIsMobile();
@@ -53,7 +54,7 @@ const MatchCard = ({ match, myPlayer, onStatusChange }: {
   
   const { data: players } = useQuery({
     queryKey: ["matchPlayers", match.id],
-    queryFn: () => fetchPlayersWithMatchStatus(match.id, match.opponent),
+    queryFn: () => fetchPlayersWithMatchStatus(match),
   });
 
   const { data: ownStatus } = useQuery({
@@ -71,10 +72,12 @@ const MatchCard = ({ match, myPlayer, onStatusChange }: {
   const outCount = players?.filter(p => p.status === 'OUT').length || 0;
   const maybeCount = players?.filter(p => p.status === 'MAYBE').length || 0;
   const supporterCount = players?.filter(p => p.status === 'SUPPORTER').length || 0;
+  const guestCount = players?.filter(p => p.status === 'GUEST').length || 0;
   const unknownCount = players?.filter(p => p.status === 'UNKNOWN').length || 0;
 
   // Group players by status
   const playersByStatus = {
+    GUEST: players?.filter(p => p.status === 'GUEST').sort((a, b) => a.name.localeCompare(b.name)) || [],
     SUPPORTER: players?.filter(p => p.status === 'SUPPORTER').sort((a, b) => a.name.localeCompare(b.name)) || [],
     IN: players?.filter(p => p.status === 'IN').sort((a, b) => a.name.localeCompare(b.name)) || [],
     MAYBE: players?.filter(p => p.status === 'MAYBE').sort((a, b) => a.name.localeCompare(b.name)) || [],
@@ -115,6 +118,7 @@ const MatchCard = ({ match, myPlayer, onStatusChange }: {
       label: 'Niet gereageerd',
       color: 'text-gray-600'
     },
+    ...(usesMatchTeams(match) ? [{ status: 'GUEST', count: guestCount, players: playersByStatus.GUEST, emoji: '🙋', label: 'Gastspelers', color: 'text-primary' }] : []),
     { status: "SUPPORTER", count: supporterCount, players: playersByStatus.SUPPORTER, emoji: "📣", label: "Supporters", color: "text-primary" },
   ];
 
@@ -124,6 +128,7 @@ const MatchCard = ({ match, myPlayer, onStatusChange }: {
         <CardTitle className="flex items-center gap-3">
           <Calendar className="h-6 w-6 text-primary" />
           <div>
+            <p className="mb-1 text-sm font-medium text-primary">{matchTeamLabel(match.team)}</p>
             <div className="text-xl">{match.opponent}</div>
             <div className="text-lg text-muted-foreground font-normal">
               {match.match_date ? formatDateLong(match.match_date) : 'Datum onbekend'}
@@ -138,6 +143,7 @@ const MatchCard = ({ match, myPlayer, onStatusChange }: {
             <span>Aanwezig zijn om: {formatTime(match.arrival_time)}</span>
           </div>
         )}
+        <p className="text-sm text-muted-foreground">📍 {match.location || 'Locatie nog onbekend'}</p>
       </CardHeader>
       <CardContent className="space-y-4">
         {isMatchCancelled(match.status) && (
@@ -153,7 +159,8 @@ const MatchCard = ({ match, myPlayer, onStatusChange }: {
               <span className="font-medium">{myPlayer.name}</span>
               <AttendanceButtons
                 variant="match"
-                canPlay={canPlayMatch(myPlayer, match.opponent)}
+                canPlay={canPlayMatch(myPlayer, match.opponent, match)}
+                canGuest={canGuestMatch(myPlayer, match)}
                 currentStatus={myStatus}
                 onStatusChange={(status) => onStatusChange(match.id, status as PlayerStatus)}
               />
@@ -176,7 +183,7 @@ const MatchCard = ({ match, myPlayer, onStatusChange }: {
             <h4 className="text-sm font-semibold mb-3 text-muted-foreground">Alle spelers</h4>
             <div className="space-y-2 max-h-60 overflow-y-auto">
               {players?.slice().sort((a, b) => {
-                const statusOrder = { 'IN': 0, 'SUPPORTER': 1, 'MAYBE': 2, 'OUT': 3, 'UNKNOWN': 4 };
+                const statusOrder = { 'IN': 0, 'GUEST': 1, 'MAYBE': 2, 'OUT': 3, 'UNKNOWN': 4, 'SUPPORTER': 5 };
                 const statusDiff = statusOrder[a.status] - statusOrder[b.status];
                 if (statusDiff !== 0) return statusDiff;
                 return a.name.localeCompare(b.name);
@@ -184,7 +191,7 @@ const MatchCard = ({ match, myPlayer, onStatusChange }: {
                 <div key={player.id} className="flex items-center justify-between text-sm p-2 bg-muted/30 rounded">
                   <span>{player.name}</span>
                   <span className="text-lg">
-                    {player.status === 'SUPPORTER' ? '📣' : player.status === 'IN' ? '🍆' : player.status === 'MAYBE' ? '❓' : player.status === 'OUT' ? '❌' : '➖'}
+                    {player.status === 'GUEST' ? '🙋' : player.status === 'SUPPORTER' ? '📣' : player.status === 'IN' ? '🍆' : player.status === 'MAYBE' ? '❓' : player.status === 'OUT' ? '❌' : '➖'}
                   </span>
                 </div>
               ))}
@@ -197,11 +204,13 @@ const MatchCard = ({ match, myPlayer, onStatusChange }: {
 };
 
 const MyMatchesPage = () => {
+  const [teamFilter, setTeamFilter] = useState('own');
   const { user } = useAuth();
   const queryClient = useQueryClient();
 
   const { data: myPlayer } = useMyPlayer(user?.id);
   const { data: matches, isLoading } = useUpcomingMatches();
+  const displayedMatches = matches?.filter(m => teamFilter === 'all' || (teamFilter === 'own' ? !usesMatchTeams(m) || myPlayer?.match_team == null || m.team === myPlayer.match_team : String(m.team) === teamFilter));
 
   const updateStatusMutation = useMutation({
     mutationFn: async ({ matchId, status }: { matchId: number, status: PlayerStatus }) => {
@@ -216,6 +225,9 @@ const MyMatchesPage = () => {
       queryClient.invalidateQueries({ queryKey: ["matchPlayers"] });
       queryClient.invalidateQueries({ queryKey: ["upcomingMatches"] });
       queryClient.invalidateQueries({ queryKey: ["matchPresence"] });
+      queryClient.invalidateQueries({ queryKey: ['matchesWithPresence'] });
+      queryClient.invalidateQueries({ queryKey: ['matchStatusCountsMap'] });
+      queryClient.invalidateQueries({ queryKey: ['matchStatsAll'] });
       toast.success("Status bijgewerkt!");
     },
     onError: (error) => {
@@ -228,12 +240,12 @@ const MyMatchesPage = () => {
   };
 
   const handleICalExport = () => {
-    if (!matches || matches.length === 0) {
+    if (!displayedMatches || displayedMatches.length === 0) {
       toast.error("Er zijn nog geen wedstrijden om te exporteren.");
       return;
     }
 
-    const iCalContent = generateICalForMatches(matches);
+    const iCalContent = generateICalForMatches(displayedMatches);
     downloadICalFile(iCalContent, 'mijn-wedstrijden.ics');
     
     toast.success("De wedstrijden zijn geëxporteerd naar je agenda.");
@@ -269,12 +281,18 @@ const MyMatchesPage = () => {
         )}
       </div>
 
+      <div className="mb-6">
+        <Select value={teamFilter} onValueChange={setTeamFilter}>
+          <SelectTrigger className="w-full sm:w-64" aria-label="Wedstrijdteam"><SelectValue /></SelectTrigger>
+          <SelectContent><SelectItem value="own">{myPlayer.match_team ? `Mijn team (${myPlayer.match_team})` : 'Beide teams'}</SelectItem><SelectItem value="1">Team 1</SelectItem><SelectItem value="2">Team 2</SelectItem><SelectItem value="all">Alle wedstrijdavonden</SelectItem></SelectContent>
+        </Select>
+      </div>
       <main>
         {isLoading ? (
           <div>Wedstrijden laden...</div>
-        ) : matches && matches.length > 0 ? (
+        ) : displayedMatches && displayedMatches.length > 0 ? (
           <div className="space-y-6">
-            {matches.map((match) => (
+            {displayedMatches.map((match) => (
               <MatchCard
                 key={match.id}
                 match={match}

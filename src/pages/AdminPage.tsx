@@ -265,8 +265,8 @@ const AdminPage = () => {
               <CardContent>
                 <div className="text-lg font-bold mb-2">Legacy</div>
                 <Button asChild size="sm" variant="outline" className="w-full">
-                  <Link to="/legacy/matches">
-                    Bekijk
+                  <Link to="/admin/matches">
+                    Beheer wedstrijdavonden
                   </Link>
                 </Button>
               </CardContent>

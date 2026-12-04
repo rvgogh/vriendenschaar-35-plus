@@ -111,6 +111,16 @@ export function AppSidebar() {
                 {isSuperuser && (
                   <SidebarMenuItem>
                     <SidebarMenuButton asChild>
+                      <NavLink to="/admin/matches" className={getNavCls} onClick={handleNavClick}>
+                        <Trophy className="mr-2 h-4 w-4" />
+                        {state !== "collapsed" && <span>Wedstrijdavonden</span>}
+                      </NavLink>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                )}
+                {isSuperuser && (
+                  <SidebarMenuItem>
+                    <SidebarMenuButton asChild>
                       <NavLink to="/admin" className={getNavCls} onClick={handleNavClick}>
                         <Shield className="mr-2 h-4 w-4" />
                         {state !== "collapsed" && <span>Admin</span>}

@@ -7,6 +7,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { toast } from '@/components/ui/sonner';
 import { User, Settings } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import { matchTeamLabel } from '@/lib/matchHelpers';
 
 interface Player {
   id: number;
@@ -14,6 +16,7 @@ interface Player {
   user_id: string | null;
   user_email?: string;
   knvb_member: boolean;
+  match_team: number | null;
 }
 
 interface UserProfile {
@@ -23,6 +26,8 @@ interface UserProfile {
 }
 
 const PlayerManagement = () => {
+  const queryClient = useQueryClient();
+  const [savingTeam, setSavingTeam] = useState<number | null>(null);
   const [players, setPlayers] = useState<Player[]>([]);
   const [availableUsers, setAvailableUsers] = useState<UserProfile[]>([]);
   const [loading, setLoading] = useState(true);
@@ -38,6 +43,8 @@ const PlayerManagement = () => {
         .rpc('admin_list_players');
 
       if (playersError) throw playersError;
+      const { data: teams, error: teamsError } = await supabase.from('players').select('id, match_team');
+      if (teamsError) throw teamsError;
 
       // Fetch all available users from profiles
       const { data: usersData, error: usersError } = await supabase
@@ -61,7 +68,7 @@ const PlayerManagement = () => {
         })
       );
       
-      setPlayers(playersWithEmails);
+      setPlayers(playersWithEmails.map(p => ({ ...p, match_team: teams?.find(t => t.id === p.id)?.match_team ?? null })));
       setAvailableUsers(usersData || []);
     } catch (error) {
       if (import.meta.env.DEV) console.error('Error fetching data:', error);
@@ -90,6 +97,20 @@ const PlayerManagement = () => {
 
   const unlinkPlayer = async (playerId: number) => {
     await updatePlayerUserLink(playerId, null);
+  };
+
+  const updateTeam = async (playerId: number, value: string) => {
+    setSavingTeam(playerId);
+    try {
+      const match_team = value === 'training' ? null : Number(value);
+      const { error } = await supabase.from('players').update({ match_team }).eq('id', playerId);
+      if (error) throw error;
+      setPlayers(previous => previous.map(p => p.id === playerId ? { ...p, match_team } : p));
+      await queryClient.invalidateQueries();
+      toast.success('Wedstrijdteam bijgewerkt');
+    } catch {
+      toast.error('Kon wedstrijdteam niet bijwerken');
+    } finally { setSavingTeam(null); }
   };
 
   const linkPlayerToUser = async (playerId: number, userId: string) => {
@@ -154,13 +175,24 @@ const PlayerManagement = () => {
                     }
                   </div>
                   <div className="text-sm">
-                    <span className="font-medium">KNVB Status:</span> {player.knvb_member ? 'Lid van KNVB - Mag deelnemen aan wedstrijden' : 'Geen KNVB lid - Kan niet deelnemen aan wedstrijden'}
+                    <span className="font-medium">Wedstrijdteam vanaf februari 2027:</span> {matchTeamLabel(player.match_team)}
                   </div>
                 </div>
               </CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
+                <div className="space-y-2">
+                  <label htmlFor={`match-team-${player.id}`} className="text-sm font-medium">Wedstrijdteam</label>
+                  <Select value={player.match_team?.toString() ?? 'training'} disabled={savingTeam === player.id} onValueChange={value => updateTeam(player.id, value)}>
+                    <SelectTrigger id={`match-team-${player.id}`}><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="training">Alleen trainen</SelectItem>
+                      <SelectItem value="1">Team 1</SelectItem>
+                      <SelectItem value="2">Team 2</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
                 {!player.user_id && (
                   <div className="space-y-2">
                     <label className="text-sm font-medium">Koppel aan gebruiker:</label>

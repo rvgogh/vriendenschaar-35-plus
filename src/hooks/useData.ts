@@ -11,7 +11,9 @@ export const useMyPlayer = (userId: string | undefined) => {
       if (error) throw error;
       const player = (data || [])[0];
       if (!player) throw new Error("No player linked to this account");
-      return player as Player;
+      const { data: team, error: teamError } = await supabase.from('players').select('match_team').eq('id', player.id).single();
+      if (teamError) throw teamError;
+      return { ...player, match_team: team.match_team } as Player;
     },
     enabled: !!userId,
   });
