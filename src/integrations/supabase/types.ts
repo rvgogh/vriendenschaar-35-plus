@@ -208,30 +208,36 @@ export type Database = {
         Row: {
           arrival_time: string | null
           id: number
+          location: string | null
           match_date: string | null
           opponent: string
           season_id: number | null
           start_time: string | null
           status: string
+          team: number
         }
         ComputedFields: never
         Insert: {
           arrival_time?: string | null
           id?: number
+          location?: string | null
           match_date?: string | null
           opponent: string
           season_id?: number | null
           start_time?: string | null
           status?: string
+          team?: number
         }
         Update: {
           arrival_time?: string | null
           id?: number
+          location?: string | null
           match_date?: string | null
           opponent?: string
           season_id?: number | null
           start_time?: string | null
           status?: string
+          team?: number
         }
         Relationships: [
           {
@@ -338,6 +344,7 @@ export type Database = {
         Row: {
           id: number
           knvb_member: boolean
+          match_team: number | null
           name: string
           user_id: string | null
         }
@@ -345,12 +352,14 @@ export type Database = {
         Insert: {
           id?: number
           knvb_member?: boolean
+          match_team?: number | null
           name: string
           user_id?: string | null
         }
         Update: {
           id?: number
           knvb_member?: boolean
+          match_team?: number | null
           name?: string
           user_id?: string | null
         }
@@ -732,7 +741,7 @@ export type Database = {
     Enums: {
       app_role: "user" | "superuser" | "trainer"
       event_attendance_status: "YES" | "NO" | "MAYBE" | "UNKNOWN"
-      player_status: "IN" | "OUT" | "MAYBE" | "UNKNOWN" | "SUPPORTER"
+      player_status: "IN" | "OUT" | "MAYBE" | "UNKNOWN" | "SUPPORTER" | "GUEST"
       training_status: "YES" | "NO" | "UNKNOWN"
     }
     CompositeTypes: {
@@ -863,7 +872,7 @@ export const Constants = {
     Enums: {
       app_role: ["user", "superuser", "trainer"],
       event_attendance_status: ["YES", "NO", "MAYBE", "UNKNOWN"],
-      player_status: ["IN", "OUT", "MAYBE", "UNKNOWN", "SUPPORTER"],
+      player_status: ["IN", "OUT", "MAYBE", "UNKNOWN", "SUPPORTER", "GUEST"],
       training_status: ["YES", "NO", "UNKNOWN"],
     },
   },
