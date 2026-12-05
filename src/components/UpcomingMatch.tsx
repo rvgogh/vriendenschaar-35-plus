@@ -4,26 +4,26 @@ import { Shield, Calendar, Clock, Users } from "lucide-react";
 import { Match } from "@/types";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { countMatchStatuses } from "@/lib/matchHelpers";
+import { countMatchStatuses, matchTeamLabel } from "@/lib/matchHelpers";
 
 interface UpcomingMatchProps {
   match: Match | null;
 }
 
-const fetchPlayerStatusCounts = async (matchId: number, opponent: string | null) => {
+const fetchPlayerStatusCounts = async (match: Match) => {
   const [{ data: statuses, error }, { data: players, error: playersError }] = await Promise.all([
-    supabase.from("player_statuses").select("player_id, status").eq("match_id", matchId),
-    supabase.from("players").select("id, knvb_member"),
+    supabase.from("player_statuses").select("player_id, status").eq("match_id", match.id),
+    supabase.from("players").select("id, knvb_member, match_team"),
   ]);
   if (error) throw error;
   if (playersError) throw playersError;
-  return countMatchStatuses(players || [], statuses || [], opponent);
+  return countMatchStatuses(players || [], statuses || [], match.opponent, match);
 };
 
 const UpcomingMatch = ({ match }: UpcomingMatchProps) => {
   const { data: statusCounts } = useQuery({
     queryKey: ["playerStatusCounts", match?.id],
-    queryFn: () => match ? fetchPlayerStatusCounts(match.id, match.opponent) : null,
+    queryFn: () => match ? fetchPlayerStatusCounts(match) : null,
     enabled: !!match?.id,
   });
 
@@ -54,7 +54,7 @@ const UpcomingMatch = ({ match }: UpcomingMatchProps) => {
     return timeString.substring(0, 5); // Format HH:MM from HH:MM:SS
   };
 
-  const { supporterCount = 0, inCount = 0, maybeCount = 0, outCount = 0, unknownCount = 0 } = statusCounts || {};
+  const { supporterCount = 0, guestCount = 0, inCount = 0, maybeCount = 0, outCount = 0, unknownCount = 0 } = statusCounts || {};
 
   return (
     <Card className="mb-8 bg-secondary border-primary">
@@ -69,7 +69,8 @@ const UpcomingMatch = ({ match }: UpcomingMatchProps) => {
             <Shield className="h-8 w-8 text-primary" />
             <div>
               <p className="font-semibold">Tegenstander</p>
-              <p className="text-muted-foreground">{match.opponent}</p>
+              <p className="text-muted-foreground">{matchTeamLabel(match.team)} · {match.opponent}</p>
+              <p className="text-sm text-muted-foreground">📍 {match.location || 'Locatie nog onbekend'}</p>
             </div>
           </div>
           {match.match_date && (
@@ -120,6 +121,7 @@ const UpcomingMatch = ({ match }: UpcomingMatchProps) => {
               <span className="mr-2 text-lg">➖</span>
               <span>{unknownCount} Geen reactie</span>
             </div>
+            <div className="flex items-center text-primary font-semibold"><span className="mr-2 text-lg">🙋</span><span>{guestCount} Gastspelers</span></div>
             <div className="flex items-center text-primary font-semibold"><span className="mr-2 text-lg">📣</span><span>{supporterCount} Supporters</span></div>
           </div>
         </div>

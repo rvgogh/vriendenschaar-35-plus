@@ -31,8 +31,8 @@
 - [ ] Ingelogd controleren op homepage en Mijn Wedstrijden — geblokkeerd: externe Supabase biedt hier geen testsessie.
 
 # Twee wedstrijdteams vanaf februari 2027
-- [ ] Per speler trainingslid / team 1 / team 2 instellen.
-- [ ] Wedstrijdavonden met eigen team, locatie en tijden beheren.
-- [ ] Eigen-teamaanmeldingen en gastspeleraanmeldingen beveiligen en tonen.
-- [ ] Statistieken, homepage en kalender op teams afstemmen; regeltests uitvoeren.
-- [ ] Ingelogde opslag en teruglezen controleren.
+- [x] Per speler trainingslid / team 1 / team 2 instellen; bestaande KNVB-leden team 1, overige leden alleen trainen.
+- [x] Wedstrijdavonden met eigen team, locatie en tijden beheren; aparte avond voor ander team overnemen.
+- [x] Eigen-teamaanmeldingen en gastspeleraanmeldingen vanaf februari 2027 beveiligen en tonen; bestaande wedstrijden behouden.
+- [x] Statistieken, homepage en kalender op teams afgestemd; gastspelers apart, percentages op eigen avonden; 52 tests geslaagd.
+- [ ] Echte ingelogde opslag en teruglezen controleren — geblokkeerd: externe Supabase biedt geen testsessie; schermen met testgegevens op desktop en mobiel gecontroleerd.

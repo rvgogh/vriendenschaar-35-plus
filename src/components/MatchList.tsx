@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Link } from "react-router-dom";
 import { Calendar, Clock, UserCheck } from "lucide-react";
-import { countMatchStatuses } from "@/lib/matchHelpers";
+import { countMatchStatuses, matchTeamLabel } from "@/lib/matchHelpers";
 import MatchStatusBadge from "@/components/MatchStatusBadge";
 
 interface MatchWithCount {
@@ -14,6 +14,9 @@ interface MatchWithCount {
     arrival_time: string | null;
     status?: string;
     supporter_count: number;
+    guest_count: number;
+    team: number;
+    location: string | null;
     in_count: number;
     maybe_count: number;
     out_count: number;
@@ -23,7 +26,7 @@ interface MatchWithCount {
 const fetchMatches = async (): Promise<MatchWithCount[]> => {
     const { data: matches, error: matchesError } = await supabase
         .from("matches")
-        .select(`id, opponent, match_date, start_time, arrival_time, status`)
+        .select(`id, opponent, match_date, start_time, arrival_time, status, team, location`)
         .order('match_date', { ascending: true });
 
     if (matchesError) throw matchesError;
@@ -41,23 +44,23 @@ const fetchMatches = async (): Promise<MatchWithCount[]> => {
 
     if (statusesError) {
         if (import.meta.env.DEV) console.error("Error fetching player statuses:", statusesError);
-        return matches.map(match => ({ ...match, supporter_count: 0, in_count: 0, maybe_count: 0, out_count: 0, unknown_count: 0 }));
+        return matches.map(match => ({ ...match, guest_count: 0, supporter_count: 0, in_count: 0, maybe_count: 0, out_count: 0, unknown_count: 0 }));
     }
 
     // Get all players (we need both totals: KNVB-only and all players)
     const { data: players, error: playersError } = await supabase
         .from("players")
-        .select('id, knvb_member');
+        .select('id, knvb_member, match_team');
 
     if (playersError) {
         if (import.meta.env.DEV) console.error("Error fetching players:", playersError);
-        return matches.map(match => ({ ...match, supporter_count: 0, in_count: 0, maybe_count: 0, out_count: 0, unknown_count: 0 }));
+        return matches.map(match => ({ ...match, guest_count: 0, supporter_count: 0, in_count: 0, maybe_count: 0, out_count: 0, unknown_count: 0 }));
     }
 
     const matchesWithCounts = matches.map(match => {
-        const counts = countMatchStatuses(players || [], (statuses || []).filter(s => s.match_id === match.id), match.opponent);
+        const counts = countMatchStatuses(players || [], (statuses || []).filter(s => s.match_id === match.id), match.opponent, match);
         return { ...match, in_count: counts.inCount, maybe_count: counts.maybeCount,
-            out_count: counts.outCount, unknown_count: counts.unknownCount, supporter_count: counts.supporterCount };
+            out_count: counts.outCount, unknown_count: counts.unknownCount, guest_count: counts.guestCount, supporter_count: counts.supporterCount };
     });
 
     return matchesWithCounts;
@@ -96,6 +99,8 @@ const MatchList = () => {
                     <Card className="hover:bg-muted/50 transition-colors h-full">
                         <CardHeader>
                             <CardTitle className="text-xl">{match.opponent}</CardTitle>
+                            <p className="text-sm text-primary">{matchTeamLabel(match.team)}</p>
+                            <p className="text-sm text-muted-foreground">📍 {match.location || 'Locatie nog onbekend'}</p>
                             <MatchStatusBadge status={match.status} />
                             {match.match_date && (
                                 <div className="flex items-center gap-2 text-muted-foreground">
@@ -136,6 +141,7 @@ const MatchList = () => {
                                     <span className="mr-2 text-lg">➖</span>
                                     <span>{match.unknown_count} GEEN REACTIE</span>
                                 </div>
+                                <div className="flex items-center text-primary font-semibold"><span className="mr-2 text-lg">🙋</span><span>{match.guest_count} GASTSPELERS</span></div>
                                 <div className="flex items-center text-primary font-semibold"><span className="mr-2 text-lg">📣</span><span>{match.supporter_count} SUPPORTERS</span></div>
                             </div>
                         </CardContent>

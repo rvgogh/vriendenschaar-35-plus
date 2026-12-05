@@ -25,9 +25,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Season } from '@/types/database';
-import { matchSeasonStatusCounts } from '@/lib/matchHelpers';
+import { matchSeasonStatusCounts, matchPlayerAttendance as calculateMatchAttendance } from '@/lib/matchHelpers';
 
 const COLORS = {
+  GUEST: 'hsl(var(--guest))',
   SUPPORTER: 'hsl(var(--primary))',
   IN: 'hsl(142 71% 45%)',
   YES: 'hsl(142 71% 45%)',
@@ -45,6 +46,7 @@ const AdminStatisticsPage = () => {
   const [showAllEvents, setShowAllEvents] = useState(false);
   const [showAllSupporters, setShowAllSupporters] = useState(false);
   const [selectedSeasonId, setSelectedSeasonId] = useState<string>('');
+  const [selectedTeam, setSelectedTeam] = useState('all');
 
   // Fetch all seasons
   const { data: seasons, isLoading: seasonsLoading } = useQuery({
@@ -85,10 +87,11 @@ const AdminStatisticsPage = () => {
   const today = now.split('T')[0];
 
   const { data: matchData, isLoading: matchLoading } = useQuery({
-    queryKey: ['matchStatsAll', selectedSeasonId],
+    queryKey: ['matchStatsAll', selectedSeasonId, selectedTeam],
     queryFn: async () => {
-      let matchQuery = supabase.from('matches').select('id, opponent').lt('match_date', now).neq('status', 'cancelled').order('match_date', { ascending: false });
+      let matchQuery = supabase.from('matches').select('id, opponent, team, match_date, status').lt('match_date', now).neq('status', 'cancelled').order('match_date', { ascending: false });
       if (seasonFilter) matchQuery = matchQuery.eq('season_id', seasonFilter);
+      if (selectedTeam !== 'all') matchQuery = matchQuery.eq('team', Number(selectedTeam));
       const { data: matches, error: mErr } = await matchQuery;
       if (mErr) throw mErr;
       if (!matches?.length) return { matches: [], statuses: [] };
@@ -147,7 +150,7 @@ const AdminStatisticsPage = () => {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('players')
-        .select('id, name, knvb_member')
+        .select('id, name, knvb_member, match_team')
         .order('name');
       if (error) throw error;
       return data;
@@ -236,15 +239,7 @@ const AdminStatisticsPage = () => {
     allPlayers?.length || 0
   );
 
-  // Only KNVB members for match attendance
-  const knvbPlayers = allPlayers?.filter(p => p.knvb_member) || [];
-  
-  const matchPlayerAttendance = calculatePlayerAttendance(
-    matchStats || [], 
-    knvbPlayers, 
-    pastMatches?.length || 0,
-    ['IN']
-  );
+  const matchPlayerAttendance = calculateMatchAttendance(allPlayers || [], pastMatches, matchStats);
   const trainingPlayerAttendance = calculatePlayerAttendance(
     trainingStats || [], 
     allPlayers || [], 
@@ -260,6 +255,7 @@ const AdminStatisticsPage = () => {
   const supporterAttendance = calculatePlayerAttendance(
     matchStats, allPlayers || [], pastMatches.length, ['SUPPORTER']
   );
+  const guestAttendance = calculatePlayerAttendance(matchStats, allPlayers || [], pastMatches.length, ['GUEST']);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-primary/5 via-secondary/5 to-accent/5">
@@ -291,6 +287,13 @@ const AdminStatisticsPage = () => {
                 ))}
               </SelectContent>
             </Select>
+            <div className="mt-4 space-y-2">
+              <p className="text-sm font-medium">Wedstrijdteam</p>
+              <Select value={selectedTeam} onValueChange={setSelectedTeam}>
+                <SelectTrigger className="w-full md:w-[300px]" aria-label="Wedstrijdteam"><SelectValue /></SelectTrigger>
+                <SelectContent><SelectItem value="all">Beide teams</SelectItem><SelectItem value="1">Team 1</SelectItem><SelectItem value="2">Team 2</SelectItem></SelectContent>
+              </Select>
+            </div>
           </CardContent>
         </Card>
 
@@ -309,9 +312,10 @@ const AdminStatisticsPage = () => {
                   const trainingData = trainingPlayerAttendance.find(p => p.name === player.name);
                   const eventData = eventPlayerAttendance.find(p => p.name === player.name);
                   const supporterCount = supporterAttendance.find(p => p.name === player.name)?.attended || 0;
+                  const guestCount = guestAttendance.find(p => p.name === player.name)?.attended || 0;
                   
-                  // Only count match attendance for KNVB members
-                  const matchAttended = player.knvb_member ? (matchData?.attended || 0) : 0;
+                  // Regular attendance uses each player's eligible match evenings; guests are separate.
+                  const matchAttended = matchData?.attended || 0;
                   const trainingAttended = trainingData?.attended || 0;
                   const eventAttended = eventData?.attended || 0;
                   
@@ -321,7 +325,8 @@ const AdminStatisticsPage = () => {
                     Trainingen: trainingAttended,
                     Evenementen: eventAttended,
                     Supporter: supporterCount,
-                    total: matchAttended + trainingAttended + eventAttended + supporterCount
+                    Gastspeler: guestCount,
+                    total: matchAttended + trainingAttended + eventAttended + guestCount + supporterCount
                   };
                 }).sort((a, b) => b.total - a.total) || []}
                 layout="vertical"
@@ -335,6 +340,7 @@ const AdminStatisticsPage = () => {
                 <Bar dataKey="Wedstrijden" stackId="a" fill="hsl(221 83% 53%)" />
                 <Bar dataKey="Trainingen" stackId="a" fill="hsl(142 71% 45%)" />
                 <Bar dataKey="Evenementen" stackId="a" fill="hsl(280 65% 60%)" />
+                <Bar dataKey="Gastspeler" stackId="a" fill={COLORS.GUEST} />
                 <Bar dataKey="Supporter" stackId="a" fill={COLORS.SUPPORTER} />
               </BarChart>
             </ResponsiveContainer>
@@ -457,21 +463,23 @@ const AdminStatisticsPage = () => {
 
         <Card className="mb-8">
           <CardHeader>
-            <CardTitle>Supporters bij wedstrijden</CardTitle>
+            <CardTitle>Gastspelers en supporters bij wedstrijden</CardTitle>
           </CardHeader>
           <CardContent>
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>Lid</TableHead>
-                  <TableHead className="text-right">%</TableHead>
-                  <TableHead className="text-right">Aantal</TableHead>
+                  <TableHead className="text-right">Gastspeler</TableHead>
+                  <TableHead className="text-right">Supporter %</TableHead>
+                  <TableHead className="text-right">Supporter aantal</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {(showAllSupporters ? supporterAttendance : supporterAttendance.slice(0, 10)).map(player => (
                   <TableRow key={player.name}>
                     <TableCell className="font-medium">{player.name}</TableCell>
+                    <TableCell className="text-right">{guestAttendance.find(p => p.name === player.name)?.attended ?? 0}</TableCell>
                     <TableCell className="text-right">{player.percentage}%</TableCell>
                     <TableCell className="text-right">{player.attended}/{player.total}</TableCell>
                   </TableRow>
@@ -503,7 +511,7 @@ const AdminStatisticsPage = () => {
                     cx="50%"
                     cy="50%"
                     labelLine={false}
-                    label={({ name, value }) => `${name === 'SUPPORTER' ? 'Supporter' : name}: ${value}`}
+                    label={({ name, value }) => `${name === 'GUEST' ? 'Gastspeler' : name === 'SUPPORTER' ? 'Supporter' : name}: ${value}`}
                     outerRadius={80}
                     fill="hsl(var(--foreground))"
                     dataKey="value"
