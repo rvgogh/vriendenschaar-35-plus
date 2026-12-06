@@ -6,23 +6,10 @@ import PlayerTrainingCard from "./PlayerTrainingCard";
 import TrainingStatusIndicator from "./TrainingStatusIndicator";
 import { toast } from "@/components/ui/sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { fetchTrainingAttendance } from '@/lib/activityDb';
 
 const fetchPlayersWithTrainingStatus = async (trainingId: number): Promise<PlayerWithTrainingStatus[]> => {
-    const { data: players, error: playersError } = await supabase.from("players").select("*").order('name', { ascending: true });
-    if (playersError) throw playersError;
-
-    const { data: statuses, error: statusesError } = await supabase
-        .from("training_statuses")
-        .select("*")
-        .eq("training_id", trainingId);
-    if (statusesError) throw statusesError;
-
-    const statusMap = new Map((statuses || []).map(s => [s.player_id, s.status]));
-
-    return (players || []).map(p => ({
-        ...p,
-        status: statusMap.get(p.id) || "UNKNOWN",
-    }));
+    return (await fetchTrainingAttendance(trainingId)).players;
 };
 
 const TrainingPlayerList = ({ trainingId }: { trainingId: number }) => {

@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { Calendar, Clock, UserCheck } from "lucide-react";
 import { countMatchStatuses, matchTeamLabel } from "@/lib/matchHelpers";
 import MatchStatusBadge from "@/components/MatchStatusBadge";
+import { playersForActivity } from '@/lib/activityPlayers';
 
 interface MatchWithCount {
     id: number;
@@ -50,7 +51,7 @@ const fetchMatches = async (): Promise<MatchWithCount[]> => {
     // Get all players (we need both totals: KNVB-only and all players)
     const { data: players, error: playersError } = await supabase
         .from("players")
-        .select('id, knvb_member, match_team');
+        .select('id, knvb_member, match_team, archived_at');
 
     if (playersError) {
         if (import.meta.env.DEV) console.error("Error fetching players:", playersError);
@@ -58,7 +59,7 @@ const fetchMatches = async (): Promise<MatchWithCount[]> => {
     }
 
     const matchesWithCounts = matches.map(match => {
-        const counts = countMatchStatuses(players || [], (statuses || []).filter(s => s.match_id === match.id), match.opponent, match);
+        const counts = countMatchStatuses(playersForActivity(players || [], match.match_date), (statuses || []).filter(s => s.match_id === match.id), match.opponent, match);
         return { ...match, in_count: counts.inCount, maybe_count: counts.maybeCount,
             out_count: counts.outCount, unknown_count: counts.unknownCount, guest_count: counts.guestCount, supporter_count: counts.supporterCount };
     });

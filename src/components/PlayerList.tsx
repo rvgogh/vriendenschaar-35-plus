@@ -4,6 +4,7 @@ import { PlayerStatus, PlayerWithStatus } from "@/types";
 import PlayerCard from "./PlayerCard";
 import { toast } from "@/components/ui/sonner";
 import { canPlayMatch, canGuestMatch } from "@/lib/matchHelpers";
+import { fetchActivityPlayers } from '@/lib/activityDb';
 
 const fetchPlayersWithStatus = async (matchId: number): Promise<PlayerWithStatus[]> => {
     // Determine if this match allows all players (e.g. Gecu cup) or KNVB members only
@@ -16,12 +17,7 @@ const fetchPlayersWithStatus = async (matchId: number): Promise<PlayerWithStatus
 
 
 
-    let playersQuery = supabase
-        .from("players")
-        .select("id, name, knvb_member, match_team")
-        .order('name', { ascending: true });
-    const { data: players, error: playersError } = await playersQuery;
-    if (playersError) throw playersError;
+    const players = await fetchActivityPlayers(match.match_date);
 
     const { data: statuses, error: statusesError } = await supabase
         .from("player_statuses")

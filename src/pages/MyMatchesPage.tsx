@@ -1,4 +1,5 @@
 import { useAuth } from "@/hooks/useAuth";
+import { fetchActivityPlayers } from '@/lib/activityDb';
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { PlayerStatus, PlayerWithStatus, Match, Player } from "@/types";
@@ -23,12 +24,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 
 
 const fetchPlayersWithMatchStatus = async (match: Match): Promise<PlayerWithStatus[]> => {
-  let playersQuery = supabase
-    .from("players")
-    .select("id, name, knvb_member, match_team")
-    .order('name', { ascending: true });
-  const { data: players, error: playersError } = await playersQuery;
-  if (playersError) throw playersError;
+  const players = await fetchActivityPlayers(match.match_date);
 
   const { data: statuses, error: statusesError } = await supabase
     .from("player_statuses")

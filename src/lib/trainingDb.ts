@@ -6,6 +6,8 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Drill, PlanBlock, Theme } from "@/lib/trainingPlan";
 import { RECENT_DAYS } from "@/lib/trainingPlan";
 import type { Assignment, Level, Position, TeamPlayer } from "@/lib/teamBuilder";
+import { fetchTrainingAttendance } from '@/lib/activityDb';
+import { playersForActivity } from '@/lib/activityPlayers';
 
 const db = supabase as unknown as SupabaseClient;
 
@@ -50,17 +52,25 @@ export const fetchTraining = async (trainingId: number): Promise<TrainingRow | n
 
 /** Spelers die zich hebben aangemeld (status YES). */
 export const fetchPresentPlayerIds = async (trainingId: number): Promise<number[]> => {
-  const { data, error } = await supabase.from('training_statuses').select('player_id').eq('training_id', trainingId).eq('status', 'YES');
-  if (error) throw error;
-  return (data ?? []).map((row) => row.player_id);
+  const { players } = await fetchTrainingAttendance(trainingId);
+  return players.filter(player => player.status === 'YES').map(player => player.id);
 };
 
 export const fetchPresentCounts = async (trainingIds: number[]): Promise<Map<number, number>> => {
   const counts = new Map<number, number>();
   if (!trainingIds.length) return counts;
-  const { data, error } = await supabase.from('training_statuses').select('training_id').in('training_id', trainingIds).eq('status', 'YES');
-  if (error) throw error;
-  (data ?? []).forEach((row) => counts.set(row.training_id, (counts.get(row.training_id) ?? 0) + 1));
+  const [statuses, trainings, players] = await Promise.all([
+    supabase.from('training_statuses').select('training_id, player_id').in('training_id', trainingIds).eq('status', 'YES'),
+    supabase.from('trainings').select('id, training_at').in('id', trainingIds),
+    supabase.from('players').select('id, archived_at'),
+  ]);
+  if (statuses.error) throw statuses.error;
+  if (trainings.error) throw trainings.error;
+  if (players.error) throw players.error;
+  for (const training of trainings.data ?? []) {
+    const ids = new Set(playersForActivity(players.data ?? [], training.training_at).map(player => player.id));
+    counts.set(training.id, (statuses.data ?? []).filter(status => status.training_id === training.id && ids.has(status.player_id)).length);
+  }
   return counts;
 };
 

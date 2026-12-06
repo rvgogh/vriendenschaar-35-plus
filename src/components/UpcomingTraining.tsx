@@ -4,38 +4,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Calendar, Clock } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchTrainingAttendance } from '@/lib/activityDb';
 
 interface UpcomingTrainingProps {
   training: Training;
 }
 
 const fetchTrainingStatusCounts = async (trainingId: number) => {
-  const { data: statuses, error: statusesError } = await supabase
-    .from("training_statuses")
-    .select("status")
-    .eq("training_id", trainingId);
-
-  if (statusesError) {
-    console.error("Error fetching training statuses:", statusesError);
-    return { yesCount: 0, noCount: 0, unknownCount: 0 };
-  }
-
-  const { data: players, error: playersError } = await supabase
-    .from("players")
-    .select("id");
-
-  if (playersError) {
-    console.error("Error fetching players:", playersError);
-    return { yesCount: 0, noCount: 0, unknownCount: 0 };
-  }
-
-  const totalPlayers = players?.length || 0;
-  const yesCount = (statuses || []).filter(s => s.status === 'YES').length;
-  const noCount = (statuses || []).filter(s => s.status === 'NO').length;
-  const respondedCount = yesCount + noCount;
-  const unknownCount = totalPlayers - respondedCount;
-
-  return { yesCount, noCount, unknownCount };
+  return (await fetchTrainingAttendance(trainingId)).counts;
 };
 
 const UpcomingTraining = ({ training }: UpcomingTrainingProps) => {

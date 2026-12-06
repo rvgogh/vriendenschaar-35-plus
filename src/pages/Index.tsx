@@ -20,6 +20,7 @@ import { useGpsVerificationForMultipleTrainings } from "@/hooks/useGpsVerificati
 import GpsVerificationButton from "@/components/GpsVerificationButton";
 import { useUserRole } from "@/hooks/useUserRole";
 import { fetchPlan } from "@/lib/trainingDb";
+import { fetchActivityPlayers, fetchTrainingAttendance } from '@/lib/activityDb';
 
 
 const fetchMatchesWithPresence = async (playerId: number) => {
@@ -159,25 +160,16 @@ const fetchEventStatusCounts = async (eventId: number) => {
 };
 
 const fetchTrainingStatusCounts = async (trainingId: number) => {
-  const { data: statuses, error: statusesError } = await supabase
-    .from("training_statuses")
-    .select("status")
-    .eq("training_id", trainingId);
-
-  if (statusesError) return { yesCount: 0 };
-
-  const yesCount = (statuses || []).filter(s => s.status === 'YES').length;
-  return { yesCount };
+  return (await fetchTrainingAttendance(trainingId)).counts;
 };
 
 const fetchMatchStatusCounts = async (match: Pick<Match, 'id' | 'opponent' | 'team' | 'match_date'>) => {
   const [statuses, players] = await Promise.all([
     supabase.from('player_statuses').select('player_id, status').eq('match_id', match.id),
-    supabase.from('players').select('id, knvb_member, match_team'),
+    fetchActivityPlayers(match.match_date),
   ]);
   if (statuses.error) throw statuses.error;
-  if (players.error) throw players.error;
-  return countMatchStatuses(players.data ?? [], statuses.data ?? [], match.opponent, match);
+  return countMatchStatuses(players, statuses.data ?? [], match.opponent, match);
 };
 
 const Index = () => {

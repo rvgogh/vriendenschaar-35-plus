@@ -8,6 +8,7 @@ import { Calendar, MapPin, ClipboardList } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { fetchPlan } from "@/lib/trainingDb";
+import { fetchTrainingAttendance } from '@/lib/activityDb';
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useState } from "react";
 import { PageHeader } from "@/components/PageHeader";
@@ -25,25 +26,7 @@ type PlayerWithTrainingStatusExtended = PlayerWithTrainingStatus & {
 };
 
 const fetchPlayersWithTrainingStatus = async (trainingId: number): Promise<PlayerWithTrainingStatusExtended[]> => {
-  const { data: players, error: playersError } = await supabase
-    .from("players")
-    .select("id, name, knvb_member")
-    .order('name', { ascending: true });
-  if (playersError) throw playersError;
-
-  const { data: statuses, error: statusesError } = await supabase
-    .from("training_statuses")
-    .select("*")
-    .eq("training_id", trainingId);
-  if (statusesError) throw statusesError;
-
-  const statusMap = new Map((statuses || []).map(s => [s.player_id, { status: s.status, verified_at: s.verified_at }]));
-
-  return (players || []).map(p => ({
-    ...p,
-    status: statusMap.get(p.id)?.status || "UNKNOWN",
-    verified_at: statusMap.get(p.id)?.verified_at || null,
-  }));
+  return (await fetchTrainingAttendance(trainingId)).players;
 };
 
 const usePastTrainings = () => {

@@ -5,18 +5,18 @@ import { Match } from "@/types";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { countMatchStatuses, matchTeamLabel } from "@/lib/matchHelpers";
+import { fetchActivityPlayers } from '@/lib/activityDb';
 
 interface UpcomingMatchProps {
   match: Match | null;
 }
 
 const fetchPlayerStatusCounts = async (match: Match) => {
-  const [{ data: statuses, error }, { data: players, error: playersError }] = await Promise.all([
+  const [{ data: statuses, error }, players] = await Promise.all([
     supabase.from("player_statuses").select("player_id, status").eq("match_id", match.id),
-    supabase.from("players").select("id, knvb_member, match_team"),
+    fetchActivityPlayers(match.match_date),
   ]);
   if (error) throw error;
-  if (playersError) throw playersError;
   return countMatchStatuses(players || [], statuses || [], match.opponent, match);
 };
 

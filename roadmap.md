@@ -36,3 +36,9 @@
 - [x] Eigen-teamaanmeldingen en gastspeleraanmeldingen vanaf februari 2027 beveiligen en tonen; bestaande wedstrijden behouden.
 - [x] Statistieken, homepage en kalender op teams afgestemd; gastspelers apart, percentages op eigen avonden; 52 tests geslaagd.
 - [ ] Echte ingelogde opslag en teruglezen controleren — geblokkeerd: externe Supabase biedt geen testsessie; schermen met testgegevens op desktop en mobiel gecontroleerd.
+
+# Archivering Hayk en Gert-Jan
+- [ ] Archivering met behoud van historische gegevens en bescherming tegen toekomstige aanmeldingen.
+- [ ] Toekomstige lijsten en tellingen filteren; historische lijsten behouden.
+- [ ] Beide gekoppelde accounts blokkeren en resultaat controleren.
+- [ ] Regeltests en controles uitvoeren.

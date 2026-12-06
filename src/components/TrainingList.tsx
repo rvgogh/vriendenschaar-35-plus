@@ -7,6 +7,7 @@ import { Link } from "react-router-dom";
 import { Calendar, Clock, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
+import { playersForActivity, trainingAttendanceCounts } from '@/lib/activityPlayers';
 
 interface TrainingWithCount extends Training {
     yes_count: number;
@@ -29,7 +30,7 @@ const fetchTrainings = async (): Promise<TrainingWithCount[]> => {
 
     const { data: statuses, error: statusesError } = await supabase
         .from("training_statuses")
-        .select('training_id, status');
+        .select('training_id, player_id, status');
 
     if (statusesError) {
         console.error("Error fetching training statuses:", statusesError);
@@ -39,36 +40,21 @@ const fetchTrainings = async (): Promise<TrainingWithCount[]> => {
     // Get total number of players
     const { data: players, error: playersError } = await supabase
         .from("players")
-        .select('id');
+        .select('id, archived_at');
 
     if (playersError) {
         console.error("Error fetching players:", playersError);
         return trainings.map(training => ({ ...training, yes_count: 0, no_count: 0, unknown_count: 0 }));
     }
 
-    const totalPlayers = players?.length || 0;
-
-    const statusCounts = (statuses || []).reduce((acc, { training_id, status }) => {
-        if (!acc[training_id]) {
-            acc[training_id] = { yes_count: 0, no_count: 0, unknown_count: 0 };
-        }
-        if (status === 'YES') {
-            acc[training_id].yes_count++;
-        } else if (status === 'NO') {
-            acc[training_id].no_count++;
-        }
-        return acc;
-    }, {} as Record<number, { yes_count: number, no_count: number, unknown_count: number }>);
-
     const trainingsWithCounts = trainings.map(training => {
-        const counts = statusCounts[training.id] || { yes_count: 0, no_count: 0, unknown_count: 0 };
-        const respondedCount = counts.yes_count + counts.no_count;
-        const unknownCount = totalPlayers - respondedCount;
-        
+        const counts = trainingAttendanceCounts(playersForActivity(players ?? [], training.training_at),
+            (statuses ?? []).filter(status => status.training_id === training.id));
         return {
             ...training,
-            ...counts,
-            unknown_count: unknownCount
+            yes_count: counts.yesCount,
+            no_count: counts.noCount,
+            unknown_count: counts.unknownCount
         };
     });
 

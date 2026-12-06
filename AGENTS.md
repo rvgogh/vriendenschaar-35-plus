@@ -1,4 +1,5 @@
 # Architecture
+- Archive players with a protected timestamp, filter activity rosters and counts through activityPlayers/activityDb by activity date, and retain all historical attendance; block linked logins only through the Supabase Auth admin API.
 - Keep match eligibility and supporter counts in `matchHelpers.ts`; supporters are separate from available players, and non-KNVB members can support regular matches without joining the playing selection.
 - Store competition membership in `players.match_team` separately from training grouping; each match owns its team, date, times and location so evenings can diverge. Mirror date-aware own-team/guest eligibility in `matchHelpers.ts` and database validation triggers, and restrict membership and schedule writes to superusers to prevent client-side permission bypasses.
 - Store bar duties separately from attendance with two player slots per date; attendance changes must not alter bar assignments.
