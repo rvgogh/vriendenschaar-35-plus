@@ -342,6 +342,7 @@ export type Database = {
       }
       players: {
         Row: {
+          archived_at: string | null
           id: number
           knvb_member: boolean
           match_team: number | null
@@ -350,6 +351,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          archived_at?: string | null
           id?: number
           knvb_member?: boolean
           match_team?: number | null
@@ -357,6 +359,7 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
+          archived_at?: string | null
           id?: number
           knvb_member?: boolean
           match_team?: number | null
@@ -726,6 +729,7 @@ export type Database = {
           user_id: string
         }[]
       }
+      has_active_membership: { Args: { _user_id: string }; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

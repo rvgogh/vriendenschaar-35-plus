@@ -1,0 +1,14 @@
+ALTER TABLE public.players ADD COLUMN archived_at timestamptz;
+GRANT SELECT (archived_at) ON public.players TO authenticated;
+GRANT UPDATE (archived_at) ON public.players TO authenticated;
+CREATE FUNCTION public.has_active_membership(_user_id uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$ SELECT _user_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public.players WHERE user_id = _user_id AND archived_at IS NOT NULL) $$;
+REVOKE ALL ON FUNCTION public.has_active_membership(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.has_active_membership(uuid) TO authenticated, service_role;
+CREATE FUNCTION public.protect_player_archive() RETURNS trigger LANGUAGE plpgsql SET search_path = public AS $$ BEGIN IF NEW.archived_at IS DISTINCT FROM OLD.archived_at AND auth.uid() IS NOT NULL AND NOT public.has_role(auth.uid(), 'superuser') THEN RAISE EXCEPTION 'Alleen beheerders mogen spelers archiveren'; END IF; RETURN NEW; END $$;
+REVOKE ALL ON FUNCTION public.protect_player_archive() FROM PUBLIC, anon, authenticated;
+CREATE TRIGGER protect_player_archive BEFORE UPDATE ON public.players FOR EACH ROW EXECUTE FUNCTION public.protect_player_archive();
+DO $$ DECLARE t record; BEGIN FOR t IN SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND rowsecurity LOOP EXECUTE format('CREATE POLICY "Archived accounts have no member access" ON public.%I AS RESTRICTIVE FOR ALL TO authenticated USING (public.has_active_membership(auth.uid())) WITH CHECK (public.has_active_membership(auth.uid()))', t.tablename); END LOOP; END $$;
+CREATE FUNCTION public.validate_active_attendance() RETURNS trigger LANGUAGE plpgsql SET search_path = public AS $$ DECLARE archived timestamptz; activity_at timestamptz; BEGIN SELECT archived_at INTO archived FROM public.players WHERE id = NEW.player_id; IF archived IS NULL THEN RETURN NEW; END IF; IF TG_TABLE_NAME = 'player_statuses' THEN SELECT match_date INTO activity_at FROM public.matches WHERE id = NEW.match_id; ELSE SELECT training_at INTO activity_at FROM public.trainings WHERE id = NEW.training_id; END IF; IF activity_at IS NULL OR activity_at >= archived THEN RAISE EXCEPTION 'Deze speler is gearchiveerd en kan niet meer worden aangemeld'; END IF; RETURN NEW; END $$;
+REVOKE ALL ON FUNCTION public.validate_active_attendance() FROM PUBLIC, anon, authenticated;
+CREATE TRIGGER validate_active_attendance BEFORE INSERT OR UPDATE ON public.player_statuses FOR EACH ROW EXECUTE FUNCTION public.validate_active_attendance();
+CREATE TRIGGER validate_active_attendance BEFORE INSERT OR UPDATE ON public.training_statuses FOR EACH ROW EXECUTE FUNCTION public.validate_active_attendance();
