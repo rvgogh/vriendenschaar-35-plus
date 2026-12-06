@@ -17,6 +17,7 @@ interface Player {
   user_email?: string;
   knvb_member: boolean;
   match_team: number | null;
+  archived_at: string | null;
 }
 
 interface UserProfile {
@@ -28,6 +29,8 @@ interface UserProfile {
 const PlayerManagement = () => {
   const queryClient = useQueryClient();
   const [savingTeam, setSavingTeam] = useState<number | null>(null);
+  const [blockingPlayer, setBlockingPlayer] = useState<number | null>(null);
+  const [blockedPlayers, setBlockedPlayers] = useState<number[]>([]);
   const [players, setPlayers] = useState<Player[]>([]);
   const [availableUsers, setAvailableUsers] = useState<UserProfile[]>([]);
   const [loading, setLoading] = useState(true);
@@ -43,7 +46,7 @@ const PlayerManagement = () => {
         .rpc('admin_list_players');
 
       if (playersError) throw playersError;
-      const { data: teams, error: teamsError } = await supabase.from('players').select('id, match_team');
+      const { data: teams, error: teamsError } = await supabase.from('players').select('id, match_team, archived_at');
       if (teamsError) throw teamsError;
 
       // Fetch all available users from profiles
@@ -68,7 +71,8 @@ const PlayerManagement = () => {
         })
       );
       
-      setPlayers(playersWithEmails.map(p => ({ ...p, match_team: teams?.find(t => t.id === p.id)?.match_team ?? null })));
+      setPlayers(playersWithEmails.map(p => ({ ...p, match_team: teams?.find(t => t.id === p.id)?.match_team ?? null,
+        archived_at: teams?.find(t => t.id === p.id)?.archived_at ?? null })));
       setAvailableUsers(usersData || []);
     } catch (error) {
       if (import.meta.env.DEV) console.error('Error fetching data:', error);
@@ -117,6 +121,22 @@ const PlayerManagement = () => {
     await updatePlayerUserLink(playerId, userId);
   };
 
+  const blockLogin = async (playerId: number) => {
+    setBlockingPlayer(playerId);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) throw new Error('Log opnieuw in');
+      const { data, error } = await supabase.functions.invoke('block-archived-player', {
+        body: { player_id: playerId, access_token: session.access_token },
+      });
+      if (error || data?.blocked !== true) throw new Error(data?.error || 'Inlog blokkeren is niet gelukt');
+      setBlockedPlayers(previous => [...previous, playerId]);
+      toast.success('Inlog geblokkeerd');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Inlog blokkeren is niet gelukt');
+    } finally { setBlockingPlayer(null); }
+  };
+
   const getAvailableUsersForPlayer = (playerId: number) => {
     // Show only users that are not already linked to other players
     const linkedUserIds = players
@@ -152,6 +172,7 @@ const PlayerManagement = () => {
                 <div className="flex items-center gap-2">
                   <User className="h-4 w-4" />
                   <CardTitle className="text-lg">{player.name}</CardTitle>
+                  {player.archived_at && <Badge variant="secondary">Gearchiveerd</Badge>}
                 </div>
                 <div className="flex items-center gap-2">
                   {player.knvb_member ? (
@@ -181,6 +202,14 @@ const PlayerManagement = () => {
               </CardDescription>
             </CardHeader>
             <CardContent>
+              {player.archived_at ? (
+                <div className="space-y-3">
+                  <p className="text-sm text-muted-foreground">Historische statistieken blijven bewaard. Deze speler staat niet meer bij toekomstige wedstrijden en trainingen.</p>
+                  {player.user_id && <Button variant="outline" disabled={blockingPlayer === player.id || blockedPlayers.includes(player.id)} onClick={() => blockLogin(player.id)}>
+                    {blockedPlayers.includes(player.id) ? 'Inlog geblokkeerd' : blockingPlayer === player.id ? 'Blokkeren…' : 'Inlog blokkeren'}
+                  </Button>}
+                </div>
+              ) : (
               <div className="space-y-3">
                 <div className="space-y-2">
                   <label htmlFor={`match-team-${player.id}`} className="text-sm font-medium">Wedstrijdteam</label>
@@ -223,6 +252,7 @@ const PlayerManagement = () => {
                   )}
                 </div>
               </div>
+              )}
             </CardContent>
           </Card>
         ))}

@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Drill, PlanBlock, Theme } from "@/lib/trainingPlan";
 import { RECENT_DAYS } from "@/lib/trainingPlan";
 import type { Assignment, Level, Position, TeamPlayer } from "@/lib/teamBuilder";
-import { fetchTrainingAttendance } from '@/lib/activityDb';
+import { fetchActivityPlayers, fetchTrainingAttendance } from '@/lib/activityDb';
 import { playersForActivity } from '@/lib/activityPlayers';
 
 const db = supabase as unknown as SupabaseClient;
@@ -228,7 +228,12 @@ export const saveMyPositions = async (positions: Position[]) => {
 export const fetchAssignments = async (planId: string): Promise<Assignment[]> => {
   const { data, error } = await db.from('training_team_assignments').select('player_id, field, side').eq('plan_id', planId);
   if (error) throw error;
-  return (data ?? []) as Assignment[];
+  const plan = await db.from('training_plans').select('training_id').eq('id', planId).single();
+  if (plan.error) throw plan.error;
+  const training = await fetchTraining(plan.data.training_id);
+  if (!training) return [];
+  const ids = new Set((await fetchActivityPlayers(training.training_at)).map(player => player.id));
+  return ((data ?? []) as Assignment[]).filter(assignment => ids.has(assignment.player_id));
 };
 
 export const saveAssignments = async (planId: string, assignments: Assignment[], shared: boolean) => {

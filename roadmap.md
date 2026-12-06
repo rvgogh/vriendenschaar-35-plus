@@ -38,7 +38,9 @@
 - [ ] Echte ingelogde opslag en teruglezen controleren — geblokkeerd: externe Supabase biedt geen testsessie; schermen met testgegevens op desktop en mobiel gecontroleerd.
 
 # Archivering Hayk en Gert-Jan
-- [ ] Archivering met behoud van historische gegevens en bescherming tegen toekomstige aanmeldingen.
-- [ ] Toekomstige lijsten en tellingen filteren; historische lijsten behouden.
-- [ ] Beide gekoppelde accounts blokkeren en resultaat controleren.
-- [ ] Regeltests en controles uitvoeren.
+- [x] Beide spelers gearchiveerd; 3 wedstrijdregistraties en 16 trainingsregistraties behouden, toekomstige aanmeldingen beschermd.
+- [x] Toekomstige lijsten, tellingen en trainingsindelingen filteren; historische lijsten behouden.
+- [x] Ledenrechten en app-toegang voor gearchiveerde accounts geblokkeerd; accountblokkeerknop toegevoegd aan Speler Beheer.
+- [ ] Definitieve Supabase-inlogblokkering voor beide accounts uitvoeren — geblokkeerd: externe Supabase geeft hier geen beheerderssessie; ingelogde beheerder moet bij beide spelers ‘Inlog blokkeren’ aanklikken.
+- [x] 51 regeltests geslaagd; app zonder fouten, beheer vraagt om inloggen; bestaande statistieken teruggelezen.
+- [ ] Ingelogde lijsten en opslag controleren — geblokkeerd: externe Supabase geeft hier geen testsessie.

@@ -2,6 +2,7 @@
 import { useState, useEffect, createContext, useContext } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
+import { toast } from '@/components/ui/sonner';
 
 interface AuthContextType {
   user: User | null;
@@ -18,23 +19,60 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Set up auth state listener
+    let disposed = false;
+    let revision = 0;
+    const validateSession = async (candidate: Session | null) => {
+      const current = ++revision;
+      if (!candidate) {
+        if (!disposed) { setSession(null); setUser(null); setLoading(false); }
+        return;
+      }
+      const { data: identity, error: identityError } = await supabase.auth.getUser();
+      if (disposed || current !== revision) return;
+      if (identityError || !identity.user) {
+        setSession(null); setUser(null); setLoading(false);
+        return;
+      }
+      const { data: active, error } = await supabase.rpc('has_active_membership', { _user_id: identity.user.id });
+      if (disposed || current !== revision) return;
+      if (error || active !== true) {
+        setSession(null); setUser(null); setLoading(false);
+        if (!error) {
+          toast.error('Dit account heeft geen toegang meer.');
+          await supabase.auth.signOut({ scope: 'local' });
+        }
+        return;
+      }
+      setSession(candidate); setUser(identity.user); setLoading(false);
+    };
+
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (event, session) => {
-        setSession(session);
-        setUser(session?.user ?? null);
-        setLoading(false);
+      (_event, candidate) => {
+        // Run SDK requests outside the auth listener's internal lock.
+        setTimeout(() => { if (!disposed) void validateSession(candidate); }, 0);
       }
     );
 
-    // Check for existing session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      setLoading(false);
+    supabase.auth.getSession().then(({ data: { session: candidate } }) => {
+      if (!disposed) void validateSession(candidate);
     });
 
-    return () => subscription.unsubscribe();
+    const recheck = () => {
+      if (document.visibilityState === 'visible') {
+        void supabase.auth.getSession().then(({ data: { session: candidate } }) => {
+          if (!disposed) void validateSession(candidate);
+        });
+      }
+    };
+    document.addEventListener('visibilitychange', recheck);
+    window.addEventListener('focus', recheck);
+    return () => {
+      disposed = true;
+      revision++;
+      subscription.unsubscribe();
+      document.removeEventListener('visibilitychange', recheck);
+      window.removeEventListener('focus', recheck);
+    };
   }, []);
 
   const signOut = async () => {

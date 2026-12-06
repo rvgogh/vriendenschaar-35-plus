@@ -1,4 +1,7 @@
 project_id = "ocsmgsowzecxetmhsgqo"
 
+[functions.block-archived-player]
+verify_jwt = false
+
 [functions.send-training-reminders]
 verify_jwt = false
