@@ -36,6 +36,10 @@ export const canGuestMatch = (player: MatchPlayer, match: MatchContext) =>
 
 export const matchTeamLabel = (team: number | null | undefined) => team ? `Team ${team}` : 'Alleen trainen';
 
+/** Which team filter the matches page should show for this match. */
+export const matchTeamFilterValue = (match: MatchContext): string =>
+  usesMatchTeams(match) ? String(match.team ?? 1) : 'own';
+
 export const matchStatusOptions = (canPlay: boolean, canGuest = false) =>
   canPlay ? ["IN", "MAYBE", "OUT", "SUPPORTER"] as const : canGuest ? ["GUEST", "SUPPORTER"] as const : ["SUPPORTER"] as const;
 

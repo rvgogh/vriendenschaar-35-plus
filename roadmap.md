@@ -44,3 +44,15 @@
 - [ ] Definitieve Supabase-inlogblokkering voor beide accounts uitvoeren — geblokkeerd: externe Supabase geeft hier geen beheerderssessie; ingelogde beheerder moet bij beide spelers ‘Inlog blokkeren’ aanklikken.
 - [x] 51 regeltests geslaagd; app zonder fouten, beheer vraagt om inloggen; bestaande statistieken teruggelezen.
 - [ ] Ingelogde lijsten en opslag controleren — geblokkeerd: externe Supabase geeft hier geen testsessie.
+
+# Teamfilter meesturen vanaf homepage
+- [x] Klik op een wedstrijd op de homepage zet het teamfilter op de wedstrijdenpagina; team 2 en team 1 gecontroleerd met een ingelogde testsessie.
+
+# Admin-kopje in het menu
+- [x] Kopje Admin in het zijmenu met Admin, Wedstrijdavond beheer, Bardiensten en Spelerbeheer (alleen voor superusers).
+- [x] Nieuwe pagina /admin/players met alleen het onderdeel Spelerbeheer van de adminpagina.
+- [x] Bestaande adminpagina staat onder het kopje Admin; de oude links staan niet meer bij Persoonlijk.
+- [ ] Ingelogde weergave van het nieuwe kopje controleren.
+
+# Bardienst-kopje lager op de homepage
+- [ ] Bardienst-card onderaan de homepage plaatsen.

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Home, Calendar, Trophy, Dumbbell, Shield, User, Users, CalendarDays, BarChart3, Beer, ClipboardList, ListOrdered } from "lucide-react";
+import { Home, Calendar, Trophy, Dumbbell, Shield, User, Users, CalendarDays, BarChart3, Beer, ClipboardList, ListOrdered, Settings } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserRole } from "@/hooks/useUserRole";
@@ -25,7 +25,7 @@ export function AppSidebar() {
   const location = useLocation();
   const currentPath = location.pathname;
   const { user } = useAuth();
-  const { isSuperuser, isTrainer } = useUserRole();
+  const { isSuperuser, isTrainer, role } = useUserRole();
 
   const isActive = (path: string) => currentPath === path;
   const isExpanded = mainItems.some((i) => isActive(i.url));
@@ -43,6 +43,7 @@ export function AppSidebar() {
       collapsible="icon"
     >
       <SidebarContent>
+        <div data-debug="role">{`role=${role}`}</div>
         <SidebarGroup>
           <SidebarGroupLabel>Navigatie</SidebarGroupLabel>
           <SidebarGroupContent>
@@ -128,6 +129,48 @@ export function AppSidebar() {
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 )}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
+
+        {user && isSuperuser && (
+          <SidebarGroup>
+            <SidebarGroupLabel>Admin</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild>
+                    <NavLink to="/admin" className={getNavCls} onClick={handleNavClick}>
+                      <Shield className="mr-2 h-4 w-4" />
+                      {state !== "collapsed" && <span>Admin</span>}
+                    </NavLink>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild>
+                    <NavLink to="/admin/matches" className={getNavCls} onClick={handleNavClick}>
+                      <Trophy className="mr-2 h-4 w-4" />
+                      {state !== "collapsed" && <span>Wedstrijdavond beheer</span>}
+                    </NavLink>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild>
+                    <NavLink to="/bar-duties" className={getNavCls} onClick={handleNavClick}>
+                      <Beer className="mr-2 h-4 w-4" />
+                      {state !== "collapsed" && <span>Bardiensten</span>}
+                    </NavLink>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild>
+                    <NavLink to="/admin/players" className={getNavCls} onClick={handleNavClick}>
+                      <Settings className="mr-2 h-4 w-4" />
+                      {state !== "collapsed" && <span>Spelerbeheer</span>}
+                    </NavLink>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>

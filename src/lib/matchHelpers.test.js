@@ -1,5 +1,5 @@
 import { test, expect } from 'bun:test';
-import { countMatchStatuses, matchStatusOptions, matchSeasonStatusCounts, matchStatusLabel, isMatchCancelled, canPlayMatch, canGuestMatch, usesMatchTeams, matchPlayerAttendance } from './matchHelpers';
+import { countMatchStatuses, matchStatusOptions, matchSeasonStatusCounts, matchStatusLabel, isMatchCancelled, canPlayMatch, canGuestMatch, matchTeamFilterValue, usesMatchTeams, matchPlayerAttendance } from './matchHelpers';
 
 test('match statuses read Gepland, Gespeeld and Afgelast', () => {
   expect(matchStatusLabel('planned')).toBe('Gepland');
@@ -89,4 +89,9 @@ test('cancelled matches exclude both normal signups and guests from totals', () 
   const counts = matchSeasonStatusCounts([{ id: 1, knvb_member: true, match_team: 1 }, { id: 2, knvb_member: false, match_team: null }], [{ ...februaryMatch, status: 'cancelled' }], [{ player_id: 1, match_id: 100, status: 'IN' }, { player_id: 2, match_id: 100, status: 'GUEST' }]);
   expect(counts.find(c => c.name === 'IN')?.value).toBe(0);
   expect(counts.find(c => c.name === 'GUEST')?.value).toBe(0);
+});
+test('clicking a match opens the filter for that match team', () => {
+  expect(matchTeamFilterValue({ ...februaryMatch, team: 2 })).toBe('2');
+  expect(matchTeamFilterValue(februaryMatch)).toBe('1');
+  expect(matchTeamFilterValue({ ...februaryMatch, match_date: '2026-11-27T18:30:00Z' })).toBe('own');
 });

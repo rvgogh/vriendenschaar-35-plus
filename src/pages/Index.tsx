@@ -10,7 +10,7 @@ import { toast } from "@/components/ui/sonner";
 import { PlayerStatus, TrainingAttendanceStatus, EventAttendanceStatus } from "@/types";
 import { useMyPlayer, useUpcomingMatches, useUpcomingTrainings, useUpcomingEvents, useTodaysTrainings } from "@/hooks/useData";
 import { formatDate } from "@/lib/datetime";
-import { canPlayMatch, canGuestMatch, countMatchStatuses, isMatchCancelled, matchTeamLabel, usesMatchTeams } from "@/lib/matchHelpers";
+import { canPlayMatch, canGuestMatch, countMatchStatuses, isMatchCancelled, matchTeamFilterValue, matchTeamLabel, usesMatchTeams } from "@/lib/matchHelpers";
 import type { Match } from '@/types';
 import MatchStatusBadge from "@/components/MatchStatusBadge";
 
@@ -369,39 +369,6 @@ const Index = () => {
           </div>
         )}
 
-        {/* Bardienst card - always visible; shows upcoming duty or that none is planned */}
-        <Card
-          className="mb-6 hover:shadow-lg transition-shadow cursor-pointer"
-          onClick={() => navigate('/bardiensten')}
-        >
-          <CardHeader className="pb-3">
-            <div className="flex items-center gap-2">
-              <Beer className="h-6 w-6 text-primary" />
-              <CardTitle className="text-xl">Bardienst</CardTitle>
-            </div>
-          </CardHeader>
-          <CardContent>
-            {myNextBarDuty ? (
-              <>
-                <p className="font-medium">
-                  {new Date(`${myNextBarDuty.duty_date}T12:00:00`).toLocaleDateString('nl-NL', {
-                    weekday: 'long',
-                    day: 'numeric',
-                    month: 'long',
-                  })}
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  Na de training · samen met {myNextBarDuty.partnerName}
-                </p>
-              </>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                Je hebt geen aankomende bardienst. Bekijk de volledige indeling van dit seizoen.
-              </p>
-            )}
-          </CardContent>
-        </Card>
-
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
           {/* Mijn Trainingen */}
           <Card
@@ -520,7 +487,7 @@ const Index = () => {
                       <div 
                         key={match.id} 
                         className="border rounded-lg p-3 bg-secondary/20 cursor-pointer hover:bg-secondary/30 transition-colors"
-                        onClick={() => navigate('/my-matches')}
+                        onClick={() => navigate(`/my-matches?team=${matchTeamFilterValue(match)}`)}
                       >
                         <div className="flex flex-wrap gap-2 items-center mb-2">
                           <div className="flex-1 min-w-0">
@@ -693,6 +660,39 @@ const Index = () => {
               <Button className="w-full">
                 Bekijk Statistieken
               </Button>
+            </CardContent>
+          </Card>
+
+          {/* Bardienst card - always visible; shows upcoming duty or that none is planned */}
+          <Card
+            className="mb-6 hover:shadow-lg transition-shadow cursor-pointer"
+            onClick={() => navigate('/bardiensten')}
+          >
+            <CardHeader className="pb-3">
+              <div className="flex items-center gap-2">
+                <Beer className="h-6 w-6 text-primary" />
+                <CardTitle className="text-xl">Bardienst</CardTitle>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {myNextBarDuty ? (
+                <>
+                  <p className="font-medium">
+                    {new Date(`${myNextBarDuty.duty_date}T12:00:00`).toLocaleDateString('nl-NL', {
+                      weekday: 'long',
+                      day: 'numeric',
+                      month: 'long',
+                    })}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    Na de training · samen met {myNextBarDuty.partnerName}
+                  </p>
+                </>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  Je hebt geen aankomende bardienst. Bekijk de volledige indeling van dit seizoen.
+                </p>
+              )}
             </CardContent>
           </Card>
         </div>

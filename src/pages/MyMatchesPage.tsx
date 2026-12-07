@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Calendar, UserCheck } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useState } from "react";
@@ -200,7 +200,12 @@ const MatchCard = ({ match, myPlayer, onStatusChange }: {
 };
 
 const MyMatchesPage = () => {
-  const [teamFilter, setTeamFilter] = useState('own');
+  const [searchParams] = useSearchParams();
+  // A match clicked on the homepage carries its own team, so the right filter is set.
+  const [teamFilter, setTeamFilter] = useState(() => {
+    const requested = searchParams.get('team');
+    return requested === 'all' || requested === '1' || requested === '2' ? requested : 'own';
+  });
   const { user } = useAuth();
   const queryClient = useQueryClient();
 
