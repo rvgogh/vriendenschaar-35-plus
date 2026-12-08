@@ -40,6 +40,30 @@ export const matchTeamLabel = (team: number | null | undefined) => team ? `Team 
 export const trainingTeamLabel = (matchTeam: number | null | undefined): string =>
   matchTeam ? `Team ${matchTeam}` : 'Trainingslid';
 
+export type TeamGroup<T> = { key: string; label: string; players: T[] };
+
+/**
+ * Group players into blocks: Team 1, Team 2 (ascending), then the players who only
+ * train. Empty blocks are left out and the given order inside each block is kept.
+ */
+export const groupPlayersByTeam = <T extends { match_team?: number | null }>(
+  players: T[],
+): TeamGroup<T>[] => {
+  const teams = Array.from(new Set(players.map(p => p.match_team ?? null)))
+    .filter((team): team is number => team !== null)
+    .sort((a, b) => a - b);
+  const groups: TeamGroup<T>[] = teams.map(team => ({
+    key: `team-${team}`,
+    label: `Team ${team}`,
+    players: players.filter(p => (p.match_team ?? null) === team),
+  }));
+  const trainingOnly = players.filter(p => (p.match_team ?? null) === null);
+  if (trainingOnly.length > 0) {
+    groups.push({ key: 'training-only', label: 'Trainingsleden', players: trainingOnly });
+  }
+  return groups;
+};
+
 /** Which team filter the matches page should show for this match. */
 export const matchTeamFilterValue = (match: MatchContext): string =>
   usesMatchTeams(match) ? String(match.team ?? 1) : 'own';

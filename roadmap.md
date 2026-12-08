@@ -60,3 +60,8 @@
 # Teamlabel bij aanwezigen op de training
 - [x] Aanwezige spelers tonen naast hun naam hun wedstrijdteam (Team 1 / Team 2) of 'Trainingslid'; afgemelden en niet-gereageerden zonder label.
 - [x] Zes regeltests voor de labehulp geslaagd; desktop- en mobiele weergave nagekeken met nagebouwde backend.
+
+# Groeperen per team op de trainingspagina
+- [x] Aanwezigen per team groeperen met een kopje; desktop en mobiel gecontroleerd met testgegevens.
+- [ ] Team 1 links, Team 2 rechts naast elkaar zetten.
+- [ ] Ook bij "Afwezig" en "Niet gereageerd" per team groeperen.

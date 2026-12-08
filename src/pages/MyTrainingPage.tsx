@@ -14,7 +14,7 @@ import { useState } from "react";
 import { PageHeader } from "@/components/PageHeader";
 import { AttendanceButtons } from "@/components/AttendanceButtons";
 import { StatusOverview, StatusCount } from "@/components/StatusOverview";
-import { PlayerTeamLabel } from "@/components/PlayerTeamLabel";
+import { PlayerTeamGroups } from "@/components/PlayerTeamGroups";
 import { EmptyState } from "@/components/EmptyState";
 import { useMyPlayer, useUpcomingTrainings } from "@/hooks/useData";
 import { formatDateTime } from "@/lib/datetime";
@@ -173,7 +173,7 @@ const TrainingCard = ({ training, myPlayer, onStatusChange, isPast = false }: {
             statusCounts={statusCounts}
             selectedStatus={selectedStatus}
             onStatusSelect={(status) => setSelectedStatus(status as TrainingAttendanceStatus)}
-            showTeamLabel
+            groupByTeam
           />
         </div>
 
@@ -181,24 +181,27 @@ const TrainingCard = ({ training, myPlayer, onStatusChange, isPast = false }: {
         {!isMobile && (
           <div className="border-t pt-4">
             <h4 className="text-sm font-semibold mb-3 text-muted-foreground">Alle spelers</h4>
-            <div className="space-y-2 max-h-60 overflow-y-auto">
-              {players?.slice().sort((a, b) => {
-                const statusOrder = { 'YES': 0, 'NO': 1, 'UNKNOWN': 2 };
-                const statusDiff = statusOrder[a.status] - statusOrder[b.status];
-                if (statusDiff !== 0) return statusDiff;
-                return a.name.localeCompare(b.name);
-              }).map((player) => (
-                <div key={player.id} className="flex items-center justify-between text-sm p-2 bg-muted/30 rounded">
-                  <div className="flex items-center gap-2">
-                    <span>{player.name}</span>
-                    {player.verified_at && <GpsVerifiedIcon verifiedAt={player.verified_at} />}
-                    {player.status === 'YES' && <PlayerTeamLabel matchTeam={player.match_team} />}
-                  </div>
-                  <span className="text-lg">
-                    {player.status === 'YES' ? '🍆' : player.status === 'NO' ? '❌' : '➖'}
-                  </span>
-                </div>
-              ))}
+            <div className="max-h-60 overflow-y-auto">
+              <PlayerTeamGroups
+                players={players?.slice().sort((a, b) => {
+                  const statusOrder = { 'YES': 0, 'NO': 1, 'UNKNOWN': 2 };
+                  const statusDiff = statusOrder[a.status] - statusOrder[b.status];
+                  if (statusDiff !== 0) return statusDiff;
+                  return a.name.localeCompare(b.name);
+                }) || []}
+                itemClassName="flex items-center justify-between text-sm p-2 bg-muted/30 rounded"
+                renderItem={(player) => (
+                  <>
+                    <div className="flex items-center gap-2">
+                      <span>{player.name}</span>
+                      {player.verified_at && <GpsVerifiedIcon verifiedAt={player.verified_at} />}
+                    </div>
+                    <span className="text-lg">
+                      {player.status === 'YES' ? '🍆' : player.status === 'NO' ? '❌' : '➖'}
+                    </span>
+                  </>
+                )}
+              />
             </div>
           </div>
         )}

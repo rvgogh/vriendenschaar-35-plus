@@ -1,5 +1,5 @@
 import { test, expect } from 'bun:test';
-import { countMatchStatuses, matchStatusOptions, matchSeasonStatusCounts, matchStatusLabel, isMatchCancelled, canPlayMatch, canGuestMatch, matchTeamFilterValue, usesMatchTeams, matchPlayerAttendance, trainingTeamLabel } from './matchHelpers';
+import { countMatchStatuses, matchStatusOptions, matchSeasonStatusCounts, matchStatusLabel, isMatchCancelled, canPlayMatch, canGuestMatch, matchTeamFilterValue, usesMatchTeams, matchPlayerAttendance, trainingTeamLabel, groupPlayersByTeam } from './matchHelpers';
 
 test('match statuses read Gepland, Gespeeld and Afgelast', () => {
   expect(matchStatusLabel('planned')).toBe('Gepland');
