@@ -55,4 +55,4 @@
 - [ ] Ingelogde weergave van het nieuwe kopje controleren.
 
 # Bardienst-kopje lager op de homepage
-- [ ] Bardienst-card onderaan de homepage plaatsen.
+- [x] Bardienst-card onderaan de homepage plaatsen.

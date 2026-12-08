@@ -2,7 +2,6 @@
 import React, { useState } from 'react';
 import { useUserRole } from '@/hooks/useUserRole';
 import { Navigate } from 'react-router-dom';
-import PlayerManagement from '@/components/PlayerManagement';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Shield, Users, Settings, Home, Trophy, Calendar, Dumbbell, BarChart3, Bell, MapPin } from 'lucide-react';
@@ -131,65 +130,6 @@ const AdminPage = () => {
           <p className="text-muted-foreground">Superuser beheer paneel</p>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4 mb-8">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Spelers</CardTitle>
-              <Users className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">Beheer</div>
-              <p className="text-xs text-muted-foreground">
-                Account koppelingen
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Instellingen</CardTitle>
-              <Settings className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">Configuratie</div>
-              <p className="text-xs text-muted-foreground">
-                Systeem instellingen
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Rechten</CardTitle>
-              <Shield className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">Superuser</div>
-              <p className="text-xs text-muted-foreground">
-                Volledige toegang
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Statistieken</CardTitle>
-              <BarChart3 className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">Aanwezigheid</div>
-              <p className="text-xs text-muted-foreground mb-2">
-                Speler statistieken
-              </p>
-              <Button asChild size="sm" className="w-full">
-                <Link to="/admin/statistics">
-                  Bekijk Statistieken
-                </Link>
-              </Button>
-            </CardContent>
-          </Card>
-        </div>
-
         {/* Test Notifications Section */}
         <div className="mb-8">
           <Card>
@@ -238,73 +178,6 @@ const AdminPage = () => {
           </Card>
         </div>
 
-        {/* Legacy Section */}
-        <div className="mb-8">
-          <h2 className="text-2xl font-bold text-primary mb-4">Legacy Pagina's</h2>
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Oude Homepage</CardTitle>
-                <Home className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-lg font-bold mb-2">Dashboard</div>
-                <Button asChild size="sm" variant="outline" className="w-full">
-                  <Link to="/old-homepage">
-                    Bekijk
-                  </Link>
-                </Button>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Wedstrijden</CardTitle>
-                <Trophy className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-lg font-bold mb-2">Legacy</div>
-                <Button asChild size="sm" variant="outline" className="w-full">
-                  <Link to="/admin/matches">
-                    Beheer wedstrijdavonden
-                  </Link>
-                </Button>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Evenementen</CardTitle>
-                <Calendar className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-lg font-bold mb-2">Legacy</div>
-                <Button asChild size="sm" variant="outline" className="w-full">
-                  <Link to="/legacy/events">
-                    Bekijk
-                  </Link>
-                </Button>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Trainingen</CardTitle>
-                <Dumbbell className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-lg font-bold mb-2">Legacy</div>
-                <Button asChild size="sm" variant="outline" className="w-full">
-                  <Link to="/legacy/trainings">
-                    Bekijk
-                  </Link>
-                </Button>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-
-        <PlayerManagement />
       </div>
     </div>
   );

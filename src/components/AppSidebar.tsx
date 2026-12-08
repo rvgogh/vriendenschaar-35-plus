@@ -25,7 +25,7 @@ export function AppSidebar() {
   const location = useLocation();
   const currentPath = location.pathname;
   const { user } = useAuth();
-  const { isSuperuser, isTrainer, role } = useUserRole();
+  const { isSuperuser, isTrainer } = useUserRole();
 
   const isActive = (path: string) => currentPath === path;
   const isExpanded = mainItems.some((i) => isActive(i.url));
@@ -43,7 +43,6 @@ export function AppSidebar() {
       collapsible="icon"
     >
       <SidebarContent>
-        <div data-debug="role">{`role=${role}`}</div>
         <SidebarGroup>
           <SidebarGroupLabel>Navigatie</SidebarGroupLabel>
           <SidebarGroupContent>
@@ -99,41 +98,46 @@ export function AppSidebar() {
                     </NavLink>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
-                {isSuperuser && (
-                  <SidebarMenuItem>
-                    <SidebarMenuButton asChild>
-                      <NavLink to="/bar-duties" className={getNavCls} onClick={handleNavClick}>
-                        <Beer className="mr-2 h-4 w-4" />
-                        {state !== "collapsed" && <span>Bardiensten</span>}
-                      </NavLink>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                )}
-                {isSuperuser && (
-                  <SidebarMenuItem>
-                    <SidebarMenuButton asChild>
-                      <NavLink to="/admin/matches" className={getNavCls} onClick={handleNavClick}>
-                        <Trophy className="mr-2 h-4 w-4" />
-                        {state !== "collapsed" && <span>Wedstrijdavonden</span>}
-                      </NavLink>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                )}
-                {isSuperuser && (
-                  <SidebarMenuItem>
-                    <SidebarMenuButton asChild>
-                      <NavLink to="/admin" className={getNavCls} onClick={handleNavClick}>
-                        <Shield className="mr-2 h-4 w-4" />
-                        {state !== "collapsed" && <span>Admin</span>}
-                      </NavLink>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                )}
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
         )}
 
+        {user && (
+          <SidebarGroup>
+            <SidebarGroupLabel>Training</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {isTrainer && (
+                  <SidebarMenuItem>
+                    <SidebarMenuButton asChild>
+                      <NavLink to="/training-plans" className={getNavCls} onClick={handleNavClick}>
+                        <ClipboardList className="mr-2 h-4 w-4" />
+                        {state !== "collapsed" && <span>Training plannen</span>}
+                      </NavLink>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                )}
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild>
+                    <NavLink to="/my-positions" className={getNavCls} onClick={handleNavClick}>
+                      <ListOrdered className="mr-2 h-4 w-4" />
+                      {state !== "collapsed" && <span>Mijn voorkeur</span>}
+                    </NavLink>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild>
+                    <NavLink to="/drills" className={getNavCls} onClick={handleNavClick}>
+                      <Dumbbell className="mr-2 h-4 w-4" />
+                      {state !== "collapsed" && <span>Oefeningen</span>}
+                    </NavLink>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
         {user && isSuperuser && (
           <SidebarGroup>
             <SidebarGroupLabel>Admin</SidebarGroupLabel>
@@ -176,41 +180,6 @@ export function AppSidebar() {
           </SidebarGroup>
         )}
 
-        {user && (
-          <SidebarGroup>
-            <SidebarGroupLabel>Training</SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                {isTrainer && (
-                  <SidebarMenuItem>
-                    <SidebarMenuButton asChild>
-                      <NavLink to="/training-plans" className={getNavCls} onClick={handleNavClick}>
-                        <ClipboardList className="mr-2 h-4 w-4" />
-                        {state !== "collapsed" && <span>Training plannen</span>}
-                      </NavLink>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                )}
-                <SidebarMenuItem>
-                  <SidebarMenuButton asChild>
-                    <NavLink to="/my-positions" className={getNavCls} onClick={handleNavClick}>
-                      <ListOrdered className="mr-2 h-4 w-4" />
-                      {state !== "collapsed" && <span>Mijn voorkeur</span>}
-                    </NavLink>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-                <SidebarMenuItem>
-                  <SidebarMenuButton asChild>
-                    <NavLink to="/drills" className={getNavCls} onClick={handleNavClick}>
-                      <Dumbbell className="mr-2 h-4 w-4" />
-                      {state !== "collapsed" && <span>Oefeningen</span>}
-                    </NavLink>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-        )}
       </SidebarContent>
     </Sidebar>
   );
