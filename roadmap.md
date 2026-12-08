@@ -56,3 +56,7 @@
 
 # Bardienst-kopje lager op de homepage
 - [x] Bardienst-card onderaan de homepage plaatsen.
+
+# Teamlabel bij aanwezigen op de training
+- [x] Aanwezige spelers tonen naast hun naam hun wedstrijdteam (Team 1 / Team 2) of 'Trainingslid'; afgemelden en niet-gereageerden zonder label.
+- [x] Zes regeltests voor de labehulp geslaagd; desktop- en mobiele weergave nagekeken met nagebouwde backend.

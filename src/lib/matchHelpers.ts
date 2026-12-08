@@ -36,6 +36,10 @@ export const canGuestMatch = (player: MatchPlayer, match: MatchContext) =>
 
 export const matchTeamLabel = (team: number | null | undefined) => team ? `Team ${team}` : 'Alleen trainen';
 
+/** Label next to a player at a training: their match team, or that they only train. */
+export const trainingTeamLabel = (matchTeam: number | null | undefined): string =>
+  matchTeam ? `Team ${matchTeam}` : 'Trainingslid';
+
 /** Which team filter the matches page should show for this match. */
 export const matchTeamFilterValue = (match: MatchContext): string =>
   usesMatchTeams(match) ? String(match.team ?? 1) : 'own';

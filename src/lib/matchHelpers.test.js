@@ -1,5 +1,5 @@
 import { test, expect } from 'bun:test';
-import { countMatchStatuses, matchStatusOptions, matchSeasonStatusCounts, matchStatusLabel, isMatchCancelled, canPlayMatch, canGuestMatch, matchTeamFilterValue, usesMatchTeams, matchPlayerAttendance } from './matchHelpers';
+import { countMatchStatuses, matchStatusOptions, matchSeasonStatusCounts, matchStatusLabel, isMatchCancelled, canPlayMatch, canGuestMatch, matchTeamFilterValue, usesMatchTeams, matchPlayerAttendance, trainingTeamLabel } from './matchHelpers';
 
 test('match statuses read Gepland, Gespeeld and Afgelast', () => {
   expect(matchStatusLabel('planned')).toBe('Gepland');
@@ -94,4 +94,10 @@ test('clicking a match opens the filter for that match team', () => {
   expect(matchTeamFilterValue({ ...februaryMatch, team: 2 })).toBe('2');
   expect(matchTeamFilterValue(februaryMatch)).toBe('1');
   expect(matchTeamFilterValue({ ...februaryMatch, match_date: '2026-11-27T18:30:00Z' })).toBe('own');
+});
+test('a player at a training shows their match team or that they only train', () => {
+  expect(trainingTeamLabel(1)).toBe('Team 1');
+  expect(trainingTeamLabel(2)).toBe('Team 2');
+  expect(trainingTeamLabel(null)).toBe('Trainingslid');
+  expect(trainingTeamLabel(undefined)).toBe('Trainingslid');
 });

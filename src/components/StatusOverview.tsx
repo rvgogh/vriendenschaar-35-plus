@@ -3,11 +3,12 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { useState } from "react";
 import { MapPin } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { PlayerTeamLabel } from "@/components/PlayerTeamLabel";
 
 export type StatusCount = {
   status: string;
   count: number;
-  players: Array<{ id: number; name: string; verified_at?: string | null }>;
+  players: Array<{ id: number; name: string; verified_at?: string | null; match_team?: number | null }>;
   emoji: string;
   label: string;
   color: string;
@@ -17,6 +18,8 @@ interface StatusOverviewProps {
   statusCounts: StatusCount[];
   selectedStatus?: string;
   onStatusSelect?: (status: string) => void;
+  /** Show each present player's match team next to their name. */
+  showTeamLabel?: boolean;
   className?: string;
 }
 
@@ -37,6 +40,7 @@ export const StatusOverview = ({
   statusCounts, 
   selectedStatus, 
   onStatusSelect,
+  showTeamLabel,
   className 
 }: StatusOverviewProps) => {
   const isMobile = useIsMobile();
@@ -67,9 +71,10 @@ export const StatusOverview = ({
             {!isMobile && players.length > 0 && (
               <div className="mt-2 space-y-1">
                 {players.map((player) => (
-                  <div key={player.id} className="text-xs text-foreground font-medium flex items-center justify-center">
+                  <div key={player.id} className="text-xs text-foreground font-medium flex items-center justify-center gap-1">
                     {player.name}
                     {player.verified_at && <GpsIcon verifiedAt={player.verified_at} />}
+                    {showTeamLabel && status === 'YES' && <PlayerTeamLabel matchTeam={player.match_team} />}
                   </div>
                 ))}
               </div>
@@ -86,9 +91,10 @@ export const StatusOverview = ({
           </h5>
           <div className="space-y-1">
             {selectedStatusData.players.map((player) => (
-              <div key={player.id} className="text-sm text-foreground flex items-center">
+              <div key={player.id} className="text-sm text-foreground flex items-center gap-2">
                 {player.name}
                 {player.verified_at && <GpsIcon verifiedAt={player.verified_at} />}
+                {showTeamLabel && selectedStatusData.status === 'YES' && <PlayerTeamLabel matchTeam={player.match_team} />}
               </div>
             ))}
           </div>

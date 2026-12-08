@@ -14,6 +14,7 @@ import { useState } from "react";
 import { PageHeader } from "@/components/PageHeader";
 import { AttendanceButtons } from "@/components/AttendanceButtons";
 import { StatusOverview, StatusCount } from "@/components/StatusOverview";
+import { PlayerTeamLabel } from "@/components/PlayerTeamLabel";
 import { EmptyState } from "@/components/EmptyState";
 import { useMyPlayer, useUpcomingTrainings } from "@/hooks/useData";
 import { formatDateTime } from "@/lib/datetime";
@@ -172,6 +173,7 @@ const TrainingCard = ({ training, myPlayer, onStatusChange, isPast = false }: {
             statusCounts={statusCounts}
             selectedStatus={selectedStatus}
             onStatusSelect={(status) => setSelectedStatus(status as TrainingAttendanceStatus)}
+            showTeamLabel
           />
         </div>
 
@@ -190,6 +192,7 @@ const TrainingCard = ({ training, myPlayer, onStatusChange, isPast = false }: {
                   <div className="flex items-center gap-2">
                     <span>{player.name}</span>
                     {player.verified_at && <GpsVerifiedIcon verifiedAt={player.verified_at} />}
+                    {player.status === 'YES' && <PlayerTeamLabel matchTeam={player.match_team} />}
                   </div>
                   <span className="text-lg">
                     {player.status === 'YES' ? '🍆' : player.status === 'NO' ? '❌' : '➖'}
