@@ -141,7 +141,7 @@ const AuthPage = () => {
 
       if (error) throw error;
 
-      toast.success('Account succesvol aangemaakt! Check je email voor bevestiging.');
+      toast.success('Account aangemaakt! Bevestig je e-mailadres. Daarna koppelt een beheerder je account aan je speler; pas dan kun je inloggen.', { duration: 10000 });
       // Reset de form
       setEmail('');
       setPassword('');

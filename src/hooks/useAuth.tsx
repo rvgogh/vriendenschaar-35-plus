@@ -13,6 +13,18 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+const PENDING_ACCESS_MESSAGE =
+  'Je account is aangemaakt, maar nog niet gekoppeld aan een speler. Een beheerder koppelt je account; daarna kun je inloggen.';
+const NO_ACCESS_MESSAGE = 'Dit account heeft geen toegang meer.';
+
+// New accounts only get access once an admin links them to a player (human in the loop).
+// Tell them that, instead of the message for archived accounts.
+const noAccessMessage = async (): Promise<string> => {
+  const { data, error } = await supabase.rpc('get_my_access_status');
+  if (!error && data === 'pending') return PENDING_ACCESS_MESSAGE;
+  return NO_ACCESS_MESSAGE;
+};
+
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
@@ -38,7 +50,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       if (error || active !== true) {
         setSession(null); setUser(null); setLoading(false);
         if (!error) {
-          toast.error('Dit account heeft geen toegang meer.');
+          toast.error(await noAccessMessage(), { duration: 10000 });
           await supabase.auth.signOut({ scope: 'local' });
         }
         return;
