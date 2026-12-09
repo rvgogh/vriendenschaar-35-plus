@@ -13,5 +13,5 @@
 - Pending migrations for this module and the order to apply them: see `supabase/TRAINING-MODULE.md`. Apply them verbatim; do not rewrite them or alter existing tables.
 - Trainings can be cancelled (`trainings.cancelled`): keep cancelled trainings visible but exclude them from statistics, reminders and attendance; superusers manage trainings and events on `/admin/trainings` and `/admin/events`. Plan dates in Dutch time with the helpers in `src/lib/datetime.ts` (`amsterdamDate`, `amsterdamToIso`), never with `toISOString()`.
 - Pages fetch through topic hooks (`src/hooks/home/*`, `src/hooks/statistics/*`) and keep calculations in pure `src/lib` modules with bun tests; a page composes cards and does not query Supabase directly.
-- Toasts use sonner (`@/components/ui/sonner`) only.
+- Toasts use sonner (`@/components/ui/sonner`) only. Auth messages on `AuthPage` never pass on Supabase's error text and never reveal whether an account exists for an email address (same answer for known and unknown addresses).
 - Access: every table is created in a migration with RLS on; reads are `TO authenticated USING (public.has_active_membership(auth.uid()))`, never `USING (true)`. New accounts get no role at signup; a superuser links them to a player, which grants `user`. See `supabase/TOEGANG.md`.

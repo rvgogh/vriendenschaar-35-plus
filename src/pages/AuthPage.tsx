@@ -7,9 +7,22 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from '@/components/ui/sonner';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { isAuthError } from '@supabase/supabase-js';
 
 const emailSchema = z.string().trim().email('Ongeldig emailadres').max(255, 'Email te lang');
 const passwordSchema = z.string().min(8, 'Minimaal 8 karakters').max(72, 'Maximaal 72 karakters');
+
+// Messages here must not tell anyone whether an account exists for an email address.
+const LOGIN_FAILED_MESSAGE = 'Inloggen is niet gelukt. Controleer je e-mailadres en wachtwoord.';
+const TOO_MANY_ATTEMPTS = 'Te veel pogingen. Wacht even en probeer het dan opnieuw.';
+const REGISTER_DONE_MESSAGE =
+  'Bijna klaar. Je ontvangt een e-mail om je adres te bevestigen. Daarna koppelt een beheerder je account aan je speler; pas dan kun je inloggen.';
+
+const isRateLimited = (error: unknown) =>
+  isAuthError(error) && (error.status === 429 || error.code === 'over_request_rate_limit' || error.code === 'over_email_send_rate_limit');
+
+const isExistingAccount = (error: unknown) =>
+  isAuthError(error) && (error.code === 'user_already_exists' || error.code === 'email_exists');
 
 const AuthPage = () => {
   const [isLogin, setIsLogin] = useState(true);
@@ -37,7 +50,7 @@ const AuthPage = () => {
         refresh_token: refreshToken
       }).then(({ error }) => {
         if (error) {
-          toast.error('Sessie kon niet worden ingesteld: ' + error.message);
+          toast.error('Deze link werkt niet meer. Vraag een nieuwe wachtwoordlink aan.');
         } else {
           setIsUpdatePassword(true);
           setIsForgotPassword(false);
@@ -61,13 +74,13 @@ const AuthPage = () => {
           });
           
           if (error) {
-            toast.error('Email verificatie mislukt: ' + error.message);
+            toast.error('Deze bevestigingslink werkt niet meer. Probeer opnieuw in te loggen of te registreren.');
           } else {
             toast.success('Email succesvol geverifieerd!');
             navigate('/');
           }
         } catch (error) {
-          toast.error('Email verificatie mislukt');
+          toast.error('Deze bevestigingslink werkt niet meer. Probeer opnieuw in te loggen of te registreren.');
         }
       }
     };
@@ -103,8 +116,9 @@ const AuthPage = () => {
 
       toast.success('Succesvol ingelogd!');
       navigate('/');
-    } catch (error: any) {
-      toast.error(error.message || 'Inloggen mislukt');
+    } catch (error) {
+      // Never pass on Supabase's own message: it can reveal whether an account exists.
+      toast.error(isRateLimited(error) ? TOO_MANY_ATTEMPTS : LOGIN_FAILED_MESSAGE);
     } finally {
       setLoading(false);
     }
@@ -139,14 +153,20 @@ const AuthPage = () => {
         }
       });
 
-      if (error) throw error;
+      // An address that is already registered gets the same answer as a new one,
+      // so the form cannot be used to find out who has an account.
+      if (error && !isExistingAccount(error)) throw error;
 
-      toast.success('Account aangemaakt! Bevestig je e-mailadres. Daarna koppelt een beheerder je account aan je speler; pas dan kun je inloggen.', { duration: 10000 });
+      toast.success(REGISTER_DONE_MESSAGE, { duration: 10000 });
       // Reset de form
       setEmail('');
       setPassword('');
-    } catch (error: any) {
-      toast.error(error.message || 'Registratie mislukt');
+    } catch (error) {
+      toast.error(
+        isRateLimited(error) ? TOO_MANY_ATTEMPTS
+          : isAuthError(error) && error.code === 'weak_password' ? 'Kies een sterker wachtwoord.'
+          : 'Registreren is niet gelukt. Probeer het later opnieuw.'
+      );
     } finally {
       setLoading(false);
     }
@@ -163,13 +183,14 @@ const AuthPage = () => {
         redirectTo: redirectUrl
       });
 
-      if (error) throw error;
+      if (isRateLimited(error)) throw error;
 
-      toast.success('Wachtwoord reset email verzonden! Check je inbox.');
+      // Same answer whether or not the address is known.
+      toast.success('Als dit e-mailadres bij ons bekend is, ontvang je een e-mail om je wachtwoord opnieuw in te stellen.', { duration: 10000 });
       setIsForgotPassword(false);
       setIsLogin(true);
-    } catch (error: any) {
-      toast.error(error.message || 'Kon wachtwoord reset email niet verzenden');
+    } catch (error) {
+      toast.error(isRateLimited(error) ? TOO_MANY_ATTEMPTS : 'Er ging iets mis. Probeer het later opnieuw.');
     } finally {
       setLoading(false);
     }
@@ -200,8 +221,12 @@ const AuthPage = () => {
       
       // Navigate immediately - the user is already authenticated
       navigate('/');
-    } catch (error: any) {
-      toast.error(error.message || 'Kon wachtwoord niet wijzigen');
+    } catch (error) {
+      toast.error(
+        isAuthError(error) && error.code === 'weak_password' ? 'Kies een sterker wachtwoord.'
+          : isAuthError(error) && error.code === 'same_password' ? 'Kies een ander wachtwoord dan je huidige.'
+          : 'Wachtwoord wijzigen is niet gelukt. Vraag zo nodig een nieuwe link aan.'
+      );
     } finally {
       setLoading(false);
     }
