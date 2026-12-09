@@ -1,0 +1,16 @@
+DROP POLICY IF EXISTS "Members can read player training info" ON public.player_training_info;
+CREATE POLICY "Members can read player training info" ON public.player_training_info FOR SELECT TO authenticated USING (public.has_active_membership(auth.uid()));
+DROP POLICY IF EXISTS "Authenticated users can view player statuses" ON public.player_statuses;
+CREATE POLICY "Authenticated users can view player statuses" ON public.player_statuses FOR SELECT TO authenticated USING (public.has_active_membership(auth.uid()));
+DROP POLICY IF EXISTS "Authenticated users can view training statuses" ON public.training_statuses;
+CREATE POLICY "Authenticated users can view training statuses" ON public.training_statuses FOR SELECT TO authenticated USING (public.has_active_membership(auth.uid()));
+DROP POLICY IF EXISTS "Members can read bar duties" ON public.bar_duties;
+CREATE POLICY "Members can read bar duties" ON public.bar_duties FOR SELECT TO authenticated USING (public.has_active_membership(auth.uid()));
+DROP POLICY IF EXISTS "Members can read drills" ON public.drills;
+CREATE POLICY "Members can read drills" ON public.drills FOR SELECT TO authenticated USING (public.has_active_membership(auth.uid()));
+DROP POLICY IF EXISTS "Authenticated users can view event statuses" ON public.event_statuses;
+CREATE POLICY "Authenticated users can view event statuses" ON public.event_statuses FOR SELECT TO authenticated USING (public.has_active_membership(auth.uid()));
+DROP POLICY IF EXISTS "Anyone can view training location" ON public.training_location;
+CREATE POLICY "Members can view training location" ON public.training_location FOR SELECT TO authenticated USING (public.has_active_membership(auth.uid()));
+DROP POLICY IF EXISTS "Authenticated users can view player basic info" ON public.players;
+CREATE POLICY "Members can view player basic info" ON public.players FOR SELECT TO authenticated USING (public.has_active_membership(auth.uid()));
