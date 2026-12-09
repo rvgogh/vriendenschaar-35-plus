@@ -14,7 +14,7 @@ export const NotificationPrompt = () => {
   useEffect(() => {
     if (!user) return;
     
-    // Show prompt after 3 seconds if not already granted or denied
+    // Show prompt after a moment if not already granted or denied
     const timer = setTimeout(() => {
       const hasSeenPrompt = localStorage.getItem('notification-prompt-seen');
       if (permission === 'default' && !hasSeenPrompt && !dismissed) {
@@ -48,7 +48,7 @@ export const NotificationPrompt = () => {
   // Show inline button if notifications are granted/denied
   if (permission !== 'default') {
     return (
-      <div className="fixed bottom-4 right-4 z-50">
+      <div className="mb-6 flex justify-end empty:hidden">
         {permission === 'granted' && (
           <Button
             variant="outline"
@@ -76,7 +76,8 @@ export const NotificationPrompt = () => {
   if (!showPrompt) return null;
 
   return (
-    <div className="fixed bottom-4 left-4 right-4 md:left-auto md:right-4 md:max-w-md z-50 animate-in slide-in-from-bottom-4">
+    // Inline on Home, not floating: a fixed card covered the main buttons on phones.
+    <div className="mb-6 md:max-w-md">
       <Card>
         <CardHeader className="relative">
           <Button

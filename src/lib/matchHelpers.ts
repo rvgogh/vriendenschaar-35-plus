@@ -24,15 +24,41 @@ export const isOpenToAllPlayers = (opponent: string | null | undefined): boolean
 
 export type MatchPlayer = { knvb_member: boolean; match_team?: number | null };
 export type MatchContext = { team?: number; match_date?: string | null };
-export const TEAM_MATCHES_FROM = '2027-02-01';
-export const usesMatchTeams = (match: MatchContext): boolean =>
-  !!match.match_date && new Date(match.match_date).toLocaleDateString('en-CA', { timeZone: 'Europe/Amsterdam' }) >= TEAM_MATCHES_FROM;
 
-export const canPlayMatch = (player: MatchPlayer, opponent: string | null | undefined, match: MatchContext = {}) =>
-  usesMatchTeams(match) ? player.match_team === (match.team ?? 1) : player.knvb_member || isOpenToAllPlayers(opponent);
+/** A match team and the period it plays in (`null` = no start or no end). Mirrors `public.match_teams`. */
+export type MatchTeam = { id: number; name: string; starts_on: string | null; ends_on: string | null };
 
-export const canGuestMatch = (player: MatchPlayer, match: MatchContext) =>
-  usesMatchTeams(match) && player.match_team !== (match.team ?? 1);
+/**
+ * Fallback until the teams are loaded from the database; keep it equal to the seed in
+ * migration 20261209140000. The database triggers always use the real table.
+ */
+export const DEFAULT_MATCH_TEAMS: MatchTeam[] = [
+  { id: 1, name: 'Team 1', starts_on: null, ends_on: null },
+  { id: 2, name: 'Team 2', starts_on: '2027-02-01', ends_on: null },
+];
+
+/** The match day (YYYY-MM-DD) in Dutch time. */
+const matchDay = (match: MatchContext): string | null =>
+  match.match_date ? new Date(match.match_date).toLocaleDateString('en-CA', { timeZone: 'Europe/Amsterdam' }) : null;
+
+export const isTeamActive = (team: MatchTeam, day: string): boolean =>
+  (!team.starts_on || day >= team.starts_on) && (!team.ends_on || day <= team.ends_on);
+
+/** Teams that play on this day. */
+export const activeMatchTeams = (day: string, teams: MatchTeam[] = DEFAULT_MATCH_TEAMS): MatchTeam[] =>
+  teams.filter(team => isTeamActive(team, day));
+
+/** Own-team and guest rules apply on days when more than one team plays. */
+export const usesMatchTeams = (match: MatchContext, teams: MatchTeam[] = DEFAULT_MATCH_TEAMS): boolean => {
+  const day = matchDay(match);
+  return !!day && activeMatchTeams(day, teams).length > 1;
+};
+
+export const canPlayMatch = (player: MatchPlayer, opponent: string | null | undefined, match: MatchContext = {}, teams: MatchTeam[] = DEFAULT_MATCH_TEAMS) =>
+  usesMatchTeams(match, teams) ? player.match_team === (match.team ?? 1) : player.knvb_member || isOpenToAllPlayers(opponent);
+
+export const canGuestMatch = (player: MatchPlayer, match: MatchContext, teams: MatchTeam[] = DEFAULT_MATCH_TEAMS) =>
+  usesMatchTeams(match, teams) && player.match_team !== (match.team ?? 1);
 
 export const matchTeamLabel = (team: number | null | undefined) => team ? `Team ${team}` : 'Alleen trainen';
 
@@ -65,8 +91,8 @@ export const groupPlayersByTeam = <T extends { match_team?: number | null }>(
 };
 
 /** Which team filter the matches page should show for this match. */
-export const matchTeamFilterValue = (match: MatchContext): string =>
-  usesMatchTeams(match) ? String(match.team ?? 1) : 'own';
+export const matchTeamFilterValue = (match: MatchContext, teams: MatchTeam[] = DEFAULT_MATCH_TEAMS): string =>
+  usesMatchTeams(match, teams) ? String(match.team ?? 1) : 'own';
 
 export const matchStatusOptions = (canPlay: boolean, canGuest = false) =>
   canPlay ? ["IN", "MAYBE", "OUT", "SUPPORTER"] as const : canGuest ? ["GUEST", "SUPPORTER"] as const : ["SUPPORTER"] as const;
@@ -76,8 +102,9 @@ export const countMatchStatuses = (
   statuses: Array<{ player_id: number; status: string }>,
   opponent: string | null | undefined,
   match: MatchContext = {},
+  teams: MatchTeam[] = DEFAULT_MATCH_TEAMS,
 ) => {
-  const eligible = players.filter(p => canPlayMatch(p, opponent, match));
+  const eligible = players.filter(p => canPlayMatch(p, opponent, match, teams));
   const eligibleIds = new Set(eligible.map(p => p.id));
   const playerIds = new Set(players.map(p => p.id));
   const inCount = statuses.filter(s => eligibleIds.has(s.player_id) && s.status === 'IN').length;
@@ -95,11 +122,12 @@ export const matchSeasonStatusCounts = (
   players: Array<MatchPlayer & { id: number }>,
   matches: Array<MatchContext & { id: number; opponent: string | null; status?: string }>,
   statuses: Array<{ match_id: number; player_id: number; status: string }>,
+  teams: MatchTeam[] = DEFAULT_MATCH_TEAMS,
 ) => {
   const totals = { IN: 0, MAYBE: 0, OUT: 0, UNKNOWN: 0, GUEST: 0, SUPPORTER: 0 };
   for (const match of matches) {
     if (isMatchCancelled(match.status)) continue;
-    const counts = countMatchStatuses(players, statuses.filter(s => s.match_id === match.id), match.opponent, match);
+    const counts = countMatchStatuses(players, statuses.filter(s => s.match_id === match.id), match.opponent, match, teams);
     totals.IN += counts.inCount;
     totals.MAYBE += counts.maybeCount;
     totals.OUT += counts.outCount;
@@ -114,8 +142,9 @@ export const matchPlayerAttendance = (
   players: Array<MatchPlayer & { id: number; name: string }>,
   matches: Array<MatchContext & { id: number; opponent: string | null; status?: string }>,
   statuses: Array<{ match_id: number; player_id: number; status: string }>,
+  teams: MatchTeam[] = DEFAULT_MATCH_TEAMS,
 ) => players.map(player => {
-  const eligibleMatches = matches.filter(m => !isMatchCancelled(m.status) && canPlayMatch(player, m.opponent, m));
+  const eligibleMatches = matches.filter(m => !isMatchCancelled(m.status) && canPlayMatch(player, m.opponent, m, teams));
   const ids = new Set(eligibleMatches.map(m => m.id));
   const attended = statuses.filter(s => s.player_id === player.id && ids.has(s.match_id) && s.status === 'IN').length;
   return { name: player.name, attended, total: ids.size, percentage: ids.size ? Math.round(attended / ids.size * 100) : 0 };

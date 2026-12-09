@@ -12,12 +12,13 @@ import { toast } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
 import { useUserRole } from "@/hooks/useUserRole";
 import {
-  buildTeams, fromAssignments, levelCounts, lineup, primaryPosition, swapPlayers, toAssignments, POSITION_LABEL,
-  type Side, type TeamMode, type TeamPlayer, type TeamResult,
+  buildTeams, fromAssignments, levelCounts, lineup, primaryPosition, swapPlayers, toAssignments, LEVEL_LABEL, POSITION_LABEL,
+  type Level, type Side, type TeamMode, type TeamPlayer, type TeamResult,
 } from "@/lib/teamBuilder";
 import { fetchAssignments, fetchPlan, fetchPlayerInfo, fetchPresentPlayerIds, saveAssignments } from "@/lib/trainingDb";
 
 const SIDE_LABEL: Record<Side, string> = { hesjes: 'Hesjes', zonder: 'Zonder' };
+const BALANCE_LEVELS: Level[] = ["goat", "talent", "decent", "rookie"];
 
 const TeamCard = ({ title, players, side, selectedId, onSelect }: {
   title: string; players: TeamPlayer[]; side: Side; selectedId: number | null; onSelect: (id: number) => void;
@@ -139,13 +140,43 @@ export default function TrainingTeamsPage() {
           </Tabs>
 
           <div className="mb-4 border-l-4 border-primary bg-muted p-4">
-            <p className="text-sm text-muted-foreground">Balans in niveau: GOAT / Eeuwig talent / Mag er ook zijn / Rookie (alleen zichtbaar voor trainers)</p>
-            <p className="font-semibold">
-              {result.fields.map((f) => {
-                const fmt = (t: TeamPlayer[]) => { const c = levelCounts(t); return `${c.goat}/${c.talent}/${c.decent}/${c.rookie}`; };
-                return `${result.fields.length > 1 ? `Veld ${f.field}: ` : ''}${fmt(f.hesjes)} – ${fmt(f.zonder)}`;
-              }).join(' · ')}
-            </p>
+            <p className="mb-2 text-sm text-muted-foreground">Balans in niveau (alleen zichtbaar voor trainers)</p>
+            <div className="min-w-0">
+              <table className="w-full table-fixed text-sm">
+                <colgroup><col className="w-[34%]" /></colgroup>
+                <thead>
+                  {result.fields.length > 1 && (
+                    <tr>
+                      <th />
+                      {result.fields.map((f) => <th key={f.field} colSpan={2} className="px-1 pb-1 text-center font-semibold">Veld {f.field}</th>)}
+                    </tr>
+                  )}
+                  <tr className="text-muted-foreground">
+                    <th className="pr-2 text-left font-normal">Niveau</th>
+                    {result.fields.map((f) => [
+                      <th key={`${f.field}-h`} className="px-1 text-center text-xs font-normal">Hesjes</th>,
+                      <th key={`${f.field}-z`} className="px-1 text-center text-xs font-normal">Zonder</th>,
+                    ])}
+                  </tr>
+                </thead>
+                <tbody>
+                  {BALANCE_LEVELS.map((level) => (
+                    <tr key={level}>
+                      <td className="py-0.5 pr-2 leading-tight">{LEVEL_LABEL[level]}</td>
+                      {result.fields.map((f) => {
+                        const h = levelCounts(f.hesjes)[level];
+                        const z = levelCounts(f.zonder)[level];
+                        const cls = (n: number, other: number) => cn("px-1 text-center tabular-nums", n === 0 && other === 0 ? "text-muted-foreground" : "font-semibold");
+                        return [
+                          <td key={`${f.field}-h`} className={cls(h, z)}>{h}</td>,
+                          <td key={`${f.field}-z`} className={cls(z, h)}>{z}</td>,
+                        ];
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
 
           {result.fields.map((f) => (

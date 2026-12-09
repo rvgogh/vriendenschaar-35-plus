@@ -101,3 +101,22 @@ test('a player at a training shows their match team or that they only train', ()
   expect(trainingTeamLabel(null)).toBe('Trainingslid');
   expect(trainingTeamLabel(undefined)).toBe('Trainingslid');
 });
+test('team periods come from the teams table: an end date switches the team rules off', () => {
+  const teams = [
+    { id: 1, name: 'Team 1', starts_on: null, ends_on: null },
+    { id: 2, name: 'Team 2', starts_on: '2027-02-01', ends_on: '2027-05-31' },
+  ];
+  expect(usesMatchTeams({ match_date: '2027-05-31T18:30:00Z' }, teams)).toBe(true);
+  expect(usesMatchTeams({ match_date: '2027-06-01T18:30:00Z' }, teams)).toBe(false);
+  const team2Player = { knvb_member: true, match_team: 2 };
+  expect(canGuestMatch(team2Player, { team: 1, match_date: '2027-06-02T18:30:00Z' }, teams)).toBe(false);
+  expect(canPlayMatch(team2Player, 'Voetbal', { team: 1, match_date: '2027-06-02T18:30:00Z' }, teams)).toBe(true);
+});
+test('a later start date moves the switch to the team rules', () => {
+  const teams = [
+    { id: 1, name: 'Team 1', starts_on: null, ends_on: null },
+    { id: 2, name: 'Team 2', starts_on: '2027-03-01', ends_on: null },
+  ];
+  expect(usesMatchTeams({ match_date: '2027-02-10T18:30:00Z' }, teams)).toBe(false);
+  expect(usesMatchTeams({ match_date: '2027-03-03T18:30:00Z' }, teams)).toBe(true);
+});

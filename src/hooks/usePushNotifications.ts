@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
-import { toast } from '@/hooks/use-toast';
+import { toast } from '@/components/ui/sonner';
 
 // VAPID public key - this is the public key, safe to include in client code
 const VAPID_PUBLIC_KEY = 'BBoX6n8HBuRRXi_1yhgLt9veqb91Y0lHSgapJWidtKJ9jNZ-HuigW77w2KQGxalBqr40BPd9Hu8MGA7hpWMpBTA';
@@ -34,20 +34,12 @@ export const usePushNotifications = () => {
 
   const requestPermission = async () => {
     if (!('Notification' in window)) {
-      toast({
-        title: 'Niet ondersteund',
-        description: 'Je browser ondersteunt geen notificaties',
-        variant: 'destructive',
-      });
+      toast.error('Niet ondersteund', { description: 'Je browser ondersteunt geen notificaties' });
       return false;
     }
 
     if (!('serviceWorker' in navigator)) {
-      toast({
-        title: 'Niet ondersteund',
-        description: 'Je browser ondersteunt geen service workers',
-        variant: 'destructive',
-      });
+      toast.error('Niet ondersteund', { description: 'Je browser ondersteunt geen service workers' });
       return false;
     }
 
@@ -59,31 +51,19 @@ export const usePushNotifications = () => {
         await subscribeUser();
         return true;
       } else {
-        toast({
-          title: 'Toestemming geweigerd',
-          description: 'Je kunt notificaties inschakelen in je browser instellingen',
-          variant: 'destructive',
-        });
+        toast.error('Toestemming geweigerd', { description: 'Je kunt notificaties inschakelen in je browser instellingen' });
         return false;
       }
     } catch (error) {
       console.error('Error requesting notification permission:', error);
-      toast({
-        title: 'Fout',
-        description: 'Er ging iets mis bij het aanvragen van toestemming',
-        variant: 'destructive',
-      });
+      toast.error('Fout', { description: 'Er ging iets mis bij het aanvragen van toestemming' });
       return false;
     }
   };
 
   const subscribeUser = async () => {
     if (!user) {
-      toast({
-        title: 'Niet ingelogd',
-        description: 'Je moet ingelogd zijn om notificaties te ontvangen',
-        variant: 'destructive',
-      });
+      toast.error('Niet ingelogd', { description: 'Je moet ingelogd zijn om notificaties te ontvangen' });
       return;
     }
 
@@ -119,17 +99,10 @@ export const usePushNotifications = () => {
       if (error) throw error;
 
       setIsSubscribed(true);
-      toast({
-        title: 'Notificaties ingeschakeld',
-        description: 'Je ontvangt nu herinneringen voor trainingen',
-      });
+      toast.success('Notificaties ingeschakeld', { description: 'Je ontvangt nu herinneringen voor trainingen' });
     } catch (error) {
       console.error('Error subscribing to push notifications:', error);
-      toast({
-        title: 'Fout',
-        description: 'Er ging iets mis bij het inschakelen van notificaties',
-        variant: 'destructive',
-      });
+      toast.error('Fout', { description: 'Er ging iets mis bij het inschakelen van notificaties' });
     }
   };
 
@@ -154,17 +127,10 @@ export const usePushNotifications = () => {
       }
 
       setIsSubscribed(false);
-      toast({
-        title: 'Notificaties uitgeschakeld',
-        description: 'Je ontvangt geen herinneringen meer',
-      });
+      toast.success('Notificaties uitgeschakeld', { description: 'Je ontvangt geen herinneringen meer' });
     } catch (error) {
       console.error('Error unsubscribing from push notifications:', error);
-      toast({
-        title: 'Fout',
-        description: 'Er ging iets mis bij het uitschakelen van notificaties',
-        variant: 'destructive',
-      });
+      toast.error('Fout', { description: 'Er ging iets mis bij het uitschakelen van notificaties' });
     }
   };
 

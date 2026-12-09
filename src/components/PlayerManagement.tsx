@@ -7,7 +7,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { toast } from '@/components/ui/sonner';
 import { User, Settings } from 'lucide-react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
+import { fetchTrainerRoles, setTrainer } from '@/lib/trainingDb';
 import { matchTeamLabel } from '@/lib/matchHelpers';
 
 interface Player {
@@ -34,6 +38,16 @@ const PlayerManagement = () => {
   const [players, setPlayers] = useState<Player[]>([]);
   const [availableUsers, setAvailableUsers] = useState<UserProfile[]>([]);
   const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const { data: roles } = useQuery({ queryKey: ['trainerRoles'], queryFn: fetchTrainerRoles });
+  const trainerMutation = useMutation({
+    mutationFn: ({ playerId, enabled }: { playerId: number; enabled: boolean }) => setTrainer(playerId, enabled),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['trainerRoles'] });
+      toast.success('Trainersrol opgeslagen');
+    },
+    onError: (e: Error) => toast.error(e.message || 'Trainersrol opslaan is niet gelukt'),
+  });
 
   useEffect(() => {
     fetchData();
@@ -164,8 +178,10 @@ const PlayerManagement = () => {
         <h2 className="text-2xl font-bold">Speler Beheer</h2>
       </div>
 
+      <Input type="search" placeholder="Zoek een speler" aria-label="Zoek een speler" value={search} onChange={e => setSearch(e.target.value)} />
+
       <div className="grid gap-4">
-        {players.map((player) => (
+        {players.filter((player) => player.name.toLowerCase().includes(search.trim().toLowerCase())).map((player) => (
           <Card key={player.id}>
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
@@ -196,7 +212,7 @@ const PlayerManagement = () => {
                     }
                   </div>
                   <div className="text-sm">
-                    <span className="font-medium">Wedstrijdteam vanaf februari 2027:</span> {matchTeamLabel(player.match_team)}
+                    <span className="font-medium">Wedstrijdteam:</span> {matchTeamLabel(player.match_team)}
                   </div>
                 </div>
               </CardDescription>
@@ -240,6 +256,18 @@ const PlayerManagement = () => {
                   </div>
                 )}
                 
+                {player.user_id && (
+                  roles?.get(player.id) === 'superuser'
+                    ? <p className="text-sm text-muted-foreground">Beheerder (mag ook trainingen plannen)</p>
+                    : (
+                      <div className="flex items-center gap-2">
+                        <Switch id={`trainer-${player.id}`} checked={roles?.get(player.id) === 'trainer'} disabled={trainerMutation.isPending}
+                          onCheckedChange={(enabled) => trainerMutation.mutate({ playerId: player.id, enabled })} />
+                        <Label htmlFor={`trainer-${player.id}`}>Trainer: mag trainingen plannen en teams maken</Label>
+                      </div>
+                    )
+                )}
+
                 <div className="flex gap-2">
                   {player.user_id && (
                     <Button

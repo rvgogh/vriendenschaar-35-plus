@@ -4,11 +4,11 @@ import { useUserRole } from '@/hooks/useUserRole';
 import { Navigate } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Shield, Users, Settings, Home, Trophy, Calendar, Dumbbell, BarChart3, Bell, MapPin } from 'lucide-react';
+import { Shield, Users, Settings, Home, Trophy, Calendar, Dumbbell, BarChart3, Bell, MapPin, CalendarClock, PartyPopper, Beer } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { PageLoading } from '@/components/PageLoading';
 import { supabase } from '@/integrations/supabase/client';
-import { toast } from '@/hooks/use-toast';
+import { toast } from '@/components/ui/sonner';
 import { useQuery } from '@tanstack/react-query';
 
 const AdminPage = () => {
@@ -54,17 +54,10 @@ const AdminPage = () => {
       if (error) throw error;
 
       await refetchLocation();
-      toast({
-        title: 'Locatie bijgewerkt',
-        description: `Nieuwe coördinaten: ${latitude.toFixed(6)}, ${longitude.toFixed(6)}`,
-      });
+      toast.success('Locatie bijgewerkt', { description: `Nieuwe coördinaten: ${latitude.toFixed(6)}, ${longitude.toFixed(6)}` });
     } catch (error: any) {
       if (import.meta.env.DEV) console.error('Error updating location:', error);
-      toast({
-        title: 'Fout',
-        description: error.message || 'Kon locatie niet bijwerken',
-        variant: 'destructive',
-      });
+      toast.error('Fout', { description: error.message || 'Kon locatie niet bijwerken' });
     } finally {
       setIsUpdatingLocation(false);
     }
@@ -76,11 +69,7 @@ const AdminPage = () => {
       const { data: { session } } = await supabase.auth.getSession();
       
       if (!session) {
-        toast({
-          title: 'Niet ingelogd',
-          description: 'Je moet ingelogd zijn om test notificaties te versturen',
-          variant: 'destructive',
-        });
+        toast.error('Niet ingelogd', { description: 'Je moet ingelogd zijn om test notificaties te versturen' });
         return;
       }
 
@@ -95,17 +84,10 @@ const AdminPage = () => {
 
       if (error) throw error;
 
-      toast({
-        title: 'Test notificaties verstuurd',
-        description: data.message || 'Notificaties zijn succesvol verstuurd naar alle geabonneerde gebruikers',
-      });
+      toast.success('Test notificaties verstuurd', { description: data.message || 'Notificaties zijn succesvol verstuurd naar alle geabonneerde gebruikers' });
     } catch (error) {
       if (import.meta.env.DEV) console.error('Error sending test notification:', error);
-      toast({
-        title: 'Fout',
-        description: 'Er ging iets mis bij het versturen van de test notificaties',
-        variant: 'destructive',
-      });
+      toast.error('Fout', { description: 'Er ging iets mis bij het versturen van de test notificaties' });
     } finally {
       setIsSendingTest(false);
     }
@@ -128,6 +110,23 @@ const AdminPage = () => {
             <h1 className="text-4xl font-bold text-primary">Admin Dashboard</h1>
           </div>
           <p className="text-muted-foreground">Superuser beheer paneel</p>
+        </div>
+
+        {/* Beheer */}
+        <div className="mb-8 grid gap-3 sm:grid-cols-2">
+          {[
+            { to: '/admin/trainings', icon: CalendarClock, title: 'Trainingen beheren', text: 'Trainingen toevoegen, verplaatsen of afgelasten' },
+            { to: '/admin/events', icon: PartyPopper, title: 'Evenementen beheren', text: 'Evenementen toevoegen en bewerken' },
+            { to: '/admin/matches', icon: Trophy, title: 'Wedstrijdavond beheer', text: 'Wedstrijdavonden per team plannen' },
+            { to: '/admin/players', icon: Users, title: 'Spelerbeheer', text: 'Accounts koppelen, teams en trainers' },
+            { to: '/bar-duties', icon: Beer, title: 'Bardiensten indelen', text: 'Bardiensten per avond verdelen' },
+            { to: '/admin/statistics', icon: BarChart3, title: 'Statistieken', text: 'Opkomst per speler en seizoen' },
+          ].map(({ to, icon: Icon, title, text }) => (
+            <Link key={to} to={to} className="rounded-lg border bg-card p-4 transition-colors hover:bg-accent/10">
+              <div className="flex items-center gap-2 font-semibold"><Icon className="h-5 w-5 text-primary" />{title}</div>
+              <p className="mt-1 text-sm text-muted-foreground">{text}</p>
+            </Link>
+          ))}
         </div>
 
         {/* Test Notifications Section */}

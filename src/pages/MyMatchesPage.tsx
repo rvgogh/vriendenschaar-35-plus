@@ -18,12 +18,13 @@ import { StatusOverview, StatusCount } from "@/components/StatusOverview";
 import { EmptyState } from "@/components/EmptyState";
 import { useMyPlayer, useUpcomingMatches } from "@/hooks/useData";
 import { formatDateLong, formatTime } from "@/lib/datetime";
-import { canPlayMatch, canGuestMatch, isMatchCancelled, matchTeamLabel, usesMatchTeams } from "@/lib/matchHelpers";
+import { canPlayMatch, canGuestMatch, isMatchCancelled, matchTeamLabel, usesMatchTeams, type MatchTeam } from "@/lib/matchHelpers";
+import { useMatchTeams } from "@/hooks/useMatchTeams";
 import MatchStatusBadge from "@/components/MatchStatusBadge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 
-const fetchPlayersWithMatchStatus = async (match: Match): Promise<PlayerWithStatus[]> => {
+const fetchPlayersWithMatchStatus = async (match: Match, teams: MatchTeam[]): Promise<PlayerWithStatus[]> => {
   const players = await fetchActivityPlayers(match.match_date);
 
   const { data: statuses, error: statusesError } = await supabase
@@ -34,7 +35,7 @@ const fetchPlayersWithMatchStatus = async (match: Match): Promise<PlayerWithStat
 
   const statusMap = new Map((statuses || []).map(s => [s.player_id, s.status]));
 
-  return (players || []).filter(p => canPlayMatch(p, match.opponent, match) || statusMap.get(p.id) === "SUPPORTER" || statusMap.get(p.id) === "GUEST").map(p => ({
+  return (players || []).filter(p => canPlayMatch(p, match.opponent, match, teams) || statusMap.get(p.id) === "SUPPORTER" || statusMap.get(p.id) === "GUEST").map(p => ({
     ...p,
     status: statusMap.get(p.id) || "UNKNOWN",
   }));
@@ -46,11 +47,12 @@ const MatchCard = ({ match, myPlayer, onStatusChange }: {
   onStatusChange: (matchId: number, status: PlayerStatus) => void;
 }) => {
   const isMobile = useIsMobile();
+  const teams = useMatchTeams();
   const [selectedStatus, setSelectedStatus] = useState<PlayerStatus>('IN');
   
   const { data: players } = useQuery({
-    queryKey: ["matchPlayers", match.id],
-    queryFn: () => fetchPlayersWithMatchStatus(match),
+    queryKey: ["matchPlayers", match.id, teams],
+    queryFn: () => fetchPlayersWithMatchStatus(match, teams),
   });
 
   const { data: ownStatus } = useQuery({
@@ -114,7 +116,7 @@ const MatchCard = ({ match, myPlayer, onStatusChange }: {
       label: 'Niet gereageerd',
       color: 'text-gray-600'
     },
-    ...(usesMatchTeams(match) ? [{ status: 'GUEST', count: guestCount, players: playersByStatus.GUEST, emoji: '🙋', label: 'Gastspelers', color: 'text-primary' }] : []),
+    ...(usesMatchTeams(match, teams) ? [{ status: 'GUEST', count: guestCount, players: playersByStatus.GUEST, emoji: '🙋', label: 'Gastspelers', color: 'text-primary' }] : []),
     { status: "SUPPORTER", count: supporterCount, players: playersByStatus.SUPPORTER, emoji: "📣", label: "Supporters", color: "text-primary" },
   ];
 
@@ -155,8 +157,8 @@ const MatchCard = ({ match, myPlayer, onStatusChange }: {
               <span className="font-medium">{myPlayer.name}</span>
               <AttendanceButtons
                 variant="match"
-                canPlay={canPlayMatch(myPlayer, match.opponent, match)}
-                canGuest={canGuestMatch(myPlayer, match)}
+                canPlay={canPlayMatch(myPlayer, match.opponent, match, teams)}
+                canGuest={canGuestMatch(myPlayer, match, teams)}
                 currentStatus={myStatus}
                 onStatusChange={(status) => onStatusChange(match.id, status as PlayerStatus)}
               />
@@ -211,7 +213,8 @@ const MyMatchesPage = () => {
 
   const { data: myPlayer } = useMyPlayer(user?.id);
   const { data: matches, isLoading } = useUpcomingMatches();
-  const displayedMatches = matches?.filter(m => teamFilter === 'all' || (teamFilter === 'own' ? !usesMatchTeams(m) || myPlayer?.match_team == null || m.team === myPlayer.match_team : String(m.team) === teamFilter));
+  const teams = useMatchTeams();
+  const displayedMatches = matches?.filter(m => teamFilter === 'all' || (teamFilter === 'own' ? !usesMatchTeams(m, teams) || myPlayer?.match_team == null || m.team === myPlayer.match_team : String(m.team) === teamFilter));
 
   const updateStatusMutation = useMutation({
     mutationFn: async ({ matchId, status }: { matchId: number, status: PlayerStatus }) => {

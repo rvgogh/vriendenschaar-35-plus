@@ -18,7 +18,6 @@ import NotFound from "./pages/NotFound";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import LoginButton from "@/components/LoginButton";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { NotificationPrompt } from "@/components/NotificationPrompt";
 import BarDutiesPage from "./pages/BarDutiesPage";
 import BarDutiesPublicPage from "./pages/BarDutiesPublicPage";
 import TrainingPlansPage from "./pages/TrainingPlansPage";
@@ -31,6 +30,8 @@ import MyPositionsPage from "./pages/MyPositionsPage";
 import DrillPage from "./pages/DrillPage";
 import MatchManagementPage from "./pages/MatchManagementPage";
 import PlayerManagementPage from "./pages/PlayerManagementPage";
+import AdminTrainingsPage from "./pages/AdminTrainingsPage";
+import AdminEventsPage from "./pages/AdminEventsPage";
 
 const queryClient = new QueryClient();
 
@@ -39,8 +40,7 @@ const App = () => (
     <ThemeProvider attribute="class" defaultTheme="dark" enableSystem>
       <AuthProvider>
         <TooltipProvider>
-          <Toaster />
-          <NotificationPrompt />
+          <Toaster position="top-center" />
           <BrowserRouter>
             <Routes>
               <Route path="/auth" element={<AuthPage />} />
@@ -87,6 +87,8 @@ const App = () => (
                         } />
                         <Route path="/admin/matches" element={<ProtectedRoute><MatchManagementPage /></ProtectedRoute>} />
                         <Route path="/admin/players" element={<ProtectedRoute><PlayerManagementPage /></ProtectedRoute>} />
+                        <Route path="/admin/trainings" element={<ProtectedRoute><AdminTrainingsPage /></ProtectedRoute>} />
+                        <Route path="/admin/events" element={<ProtectedRoute><AdminEventsPage /></ProtectedRoute>} />
                         <Route path="/my-training" element={
                           <ProtectedRoute>
                             <MyTrainingPage />
