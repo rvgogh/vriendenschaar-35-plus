@@ -17,8 +17,9 @@ inloggen de melding dat een beheerder zijn account nog moet koppelen (`get_my_ac
 | 3 | `20261209120000_rls-trainingsaanmeldingen.sql` | Zet RLS aan op `training_statuses` en geeft die tabel de regel voor gearchiveerde accounts. Op productie stond RLS al aan; dit legt het vast in de migraties. |
 | 4 | `20261209130000_trainingen-beheren.sql` | Kolom `trainings.cancelled` (afgelast); het seizoen van een training wordt automatisch gezet; aanmelden voor een afgelaste training kan niet meer (behalve door een beheerder). Nodig voor de pagina Trainingen beheren. |
 | 5 | `20261209131000_dubbele-regels-opruimen.sql` | Ruimt dubbele en overbodige toegangsregels op (spelers, evenementen, trainingslocatie, verwijderregels op aanmeldingen) en zet de regels van `push_subscriptions` en `user_roles` op `TO authenticated`. De rechten blijven gelijk. |
+| 6 | `20261209140000_wedstrijdteams-met-periode.sql` | Nieuwe tabel `match_teams` met een start- en einddatum per team (Team 2 vanaf 1 februari 2027). De triggers voor wedstrijden en aanmeldingen gebruiken die periodes in plaats van een vaste datum. Nodig voor de app-code in deze PR. |
 
-Alle migraties mogen veilig een tweede keer gedraaid worden. Nummer 2 is op 9 december 2026 uitgevoerd (als kopie `20261209093523`); de oorspronkelijke `…110000` is weggehaald zodat hij niet dubbel staat. Nummers 3, 4 en 5 moeten nog, in die volgorde.
+Alle migraties mogen veilig een tweede keer gedraaid worden. Nummer 2 is op 9 december 2026 uitgevoerd (als kopie `20261209093523`); de oorspronkelijke `…110000` is weggehaald zodat hij niet dubbel staat. Nummers 3 tot en met 6 moeten nog, in die volgorde.
 
 Vier oudere migraties (`20250903071720`, `20250906114503`, `20250906114524` en `20261112135021`) zijn aangepast zodat de hele reeks ook op een lege database draait (`DROP POLICY IF EXISTS` vóór elke `CREATE POLICY`; de Luuk-migratie slaat zichzelf over als er geen gekoppeld account is). Die staan al op productie en hoeven **niet** opnieuw te draaien.
 
@@ -26,13 +27,13 @@ Vier oudere migraties (`20250903071720`, `20250906114503`, `20250906114524` en `
 
 Plak dit in de Lovable-chat:
 
-> Voer de Supabase-migraties 3, 4 en 5 uit `supabase/TOEGANG.md` uit, in die volgorde. Gebruik de SQL uit de
+> Voer de Supabase-migraties 3 tot en met 6 uit `supabase/TOEGANG.md` uit, in die volgorde. Gebruik de SQL uit de
 > bestanden letterlijk: pas niets aan en voeg niets toe. Werk daarna `src/integrations/supabase/types.ts`
 > bij. Verander verder geen code.
 
 ### Zonder Lovable
 
-Open in het Supabase-dashboard de SQL Editor en voer de inhoud van de bestanden 3, 4 en 5 uit, in bovenstaande volgorde.
+Open in het Supabase-dashboard de SQL Editor en voer de inhoud van de bestanden 3 tot en met 6 uit, in bovenstaande volgorde.
 
 ## Controle achteraf
 

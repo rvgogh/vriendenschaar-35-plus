@@ -212,7 +212,7 @@ const PlayerManagement = () => {
                     }
                   </div>
                   <div className="text-sm">
-                    <span className="font-medium">Wedstrijdteam vanaf februari 2027:</span> {matchTeamLabel(player.match_team)}
+                    <span className="font-medium">Wedstrijdteam:</span> {matchTeamLabel(player.match_team)}
                   </div>
                 </div>
               </CardDescription>

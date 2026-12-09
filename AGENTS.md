@@ -1,7 +1,7 @@
 # Architecture
 - Archive players with a protected timestamp, filter activity rosters and counts through activityPlayers/activityDb by activity date, and retain all historical attendance; block linked logins only through the Supabase Auth admin API.
 - Keep match eligibility and supporter counts in `matchHelpers.ts`; supporters are separate from available players, and non-KNVB members can support regular matches without joining the playing selection.
-- Store competition membership in `players.match_team` separately from training grouping; each match owns its team, date, times and location so evenings can diverge. Mirror date-aware own-team/guest eligibility in `matchHelpers.ts` and database validation triggers, and restrict membership and schedule writes to superusers to prevent client-side permission bypasses.
+- Store competition membership in `players.match_team` separately from training grouping; each match owns its team, date, times and location so evenings can diverge. Match teams live in `match_teams` with an optional `starts_on`/`ends_on`; a team can only play within its period, and own-team/guest rules apply on days when more than one team is active. Mirror this in `matchHelpers.ts` (pass the teams from `useMatchTeams()`) and the database triggers (`match_team_active`, `uses_match_teams`); never hard-code a switch date, and restrict membership and schedule writes to superusers to prevent client-side permission bypasses.
 - Store bar duties separately from attendance with two player slots per date; attendance changes must not alter bar assignments.
 - Authorize bar duty management through existing superuser RLS and security-invoker validation triggers; authenticated members may read the schedule.
 - Balance bar assignments across all seasons by assignment count, using player ID as a stable tie-breaker.
@@ -12,5 +12,6 @@
 - Training tables are not in the generated Supabase types yet; access them through `src/lib/trainingDb.ts`.
 - Pending migrations for this module and the order to apply them: see `supabase/TRAINING-MODULE.md`. Apply them verbatim; do not rewrite them or alter existing tables.
 - Trainings can be cancelled (`trainings.cancelled`): keep cancelled trainings visible but exclude them from statistics, reminders and attendance; superusers manage trainings and events on `/admin/trainings` and `/admin/events`. Plan dates in Dutch time with the helpers in `src/lib/datetime.ts` (`amsterdamDate`, `amsterdamToIso`), never with `toISOString()`.
+- Pages fetch through topic hooks (`src/hooks/home/*`, `src/hooks/statistics/*`) and keep calculations in pure `src/lib` modules with bun tests; a page composes cards and does not query Supabase directly.
 - Toasts use sonner (`@/components/ui/sonner`) only.
 - Access: every table is created in a migration with RLS on; reads are `TO authenticated USING (public.has_active_membership(auth.uid()))`, never `USING (true)`. New accounts get no role at signup; a superuser links them to a player, which grants `user`. See `supabase/TOEGANG.md`.

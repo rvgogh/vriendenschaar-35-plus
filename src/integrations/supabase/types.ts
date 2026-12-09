@@ -204,6 +204,28 @@ export type Database = {
           },
         ]
       }
+      match_teams: {
+        Row: {
+          ends_on: string | null
+          id: number
+          name: string
+          starts_on: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          ends_on?: string | null
+          id: number
+          name: string
+          starts_on?: string | null
+        }
+        Update: {
+          ends_on?: string | null
+          id?: number
+          name?: string
+          starts_on?: string | null
+        }
+        Relationships: []
+      }
       matches: {
         Row: {
           arrival_time: string | null
@@ -702,6 +724,11 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      match_team_active: {
+        Args: { _day: string; _team: number }
+        Returns: boolean
+      }
+      uses_match_teams: { Args: { _day: string }; Returns: boolean }
       admin_list_players: {
         Args: Record<PropertyKey, never>
         Returns: {
