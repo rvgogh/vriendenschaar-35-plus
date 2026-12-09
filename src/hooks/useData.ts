@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Player, Match, Training, Event } from "@/types/database";
+import { amsterdamDate } from "@/lib/datetime";
 
 export const useMyPlayer = (userId: string | undefined) => {
   return useQuery({
@@ -79,7 +80,7 @@ export const useUpcomingEvents = () => {
       const { data, error } = await supabase
         .from("events")
         .select("*")
-        .gte("event_date", new Date().toISOString().split('T')[0])
+        .gte("event_date", amsterdamDate())
         .order("event_date", { ascending: true });
       if (error) throw error;
       return data as Event[];

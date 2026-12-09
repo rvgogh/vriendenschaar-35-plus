@@ -14,7 +14,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { PageLoading } from '@/components/PageLoading';
 import MatchStatusBadge from '@/components/MatchStatusBadge';
 import { toast } from '@/components/ui/sonner';
-import { formatDateLong, formatTime } from '@/lib/datetime';
+import { amsterdamDate, formatDateLong, formatTime } from '@/lib/datetime';
 import { matchTeamLabel, usesMatchTeams } from '@/lib/matchHelpers';
 import type { Match } from '@/types';
 
@@ -36,7 +36,7 @@ export default function MatchManagementPage() {
   }});
   const { data: matches = [], isLoading, error } = useQuery({ queryKey: ['managedMatches', seasonFilter], enabled: isSuperuser, queryFn: async () => {
     let query = supabase.from('matches').select('*').order('match_date');
-    if (seasonFilter === 'upcoming') query = query.gte('match_date', new Date().toISOString().split('T')[0]);
+    if (seasonFilter === 'upcoming') query = query.gte('match_date', amsterdamDate());
     else query = query.eq('season_id', Number(seasonFilter));
     const { data, error } = await query;
     if (error) throw error;

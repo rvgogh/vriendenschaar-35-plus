@@ -109,7 +109,7 @@ const AdminStatisticsPage = () => {
   const { data: trainingData, isLoading: trainingLoading } = useQuery({
     queryKey: ['trainingStatsAll', selectedSeasonId],
     queryFn: async () => {
-      let tQuery = supabase.from('trainings').select('id').lt('training_at', now).order('training_at', { ascending: false });
+      let tQuery = supabase.from('trainings').select('id').eq('cancelled', false).lt('training_at', now).order('training_at', { ascending: false });
       if (seasonFilter) tQuery = tQuery.eq('season_id', seasonFilter);
       const { data: trainings, error: tErr } = await tQuery;
       if (tErr) throw tErr;

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Home, Calendar, Trophy, Dumbbell, Shield, User, Users, CalendarDays, BarChart3, Beer, ClipboardList, ListOrdered, Settings } from "lucide-react";
+import { Home, Calendar, Trophy, Dumbbell, Shield, User, Users, CalendarDays, BarChart3, Beer, ClipboardList, ListOrdered, Settings, CalendarClock, PartyPopper } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserRole } from "@/hooks/useUserRole";
@@ -92,6 +92,14 @@ export function AppSidebar() {
                 </SidebarMenuItem>
                 <SidebarMenuItem>
                   <SidebarMenuButton asChild>
+                    <NavLink to="/bardiensten" className={getNavCls} onClick={handleNavClick}>
+                      <Beer className="mr-2 h-4 w-4" />
+                      {state !== "collapsed" && <span>Bardiensten</span>}
+                    </NavLink>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild>
                     <NavLink to="/admin/statistics" className={getNavCls} onClick={handleNavClick}>
                       <BarChart3 className="mr-2 h-4 w-4" />
                       {state !== "collapsed" && <span>Statistieken</span>}
@@ -153,6 +161,22 @@ export function AppSidebar() {
                 </SidebarMenuItem>
                 <SidebarMenuItem>
                   <SidebarMenuButton asChild>
+                    <NavLink to="/admin/trainings" className={getNavCls} onClick={handleNavClick}>
+                      <CalendarClock className="mr-2 h-4 w-4" />
+                      {state !== "collapsed" && <span>Trainingen beheren</span>}
+                    </NavLink>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild>
+                    <NavLink to="/admin/events" className={getNavCls} onClick={handleNavClick}>
+                      <PartyPopper className="mr-2 h-4 w-4" />
+                      {state !== "collapsed" && <span>Evenementen beheren</span>}
+                    </NavLink>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild>
                     <NavLink to="/admin/matches" className={getNavCls} onClick={handleNavClick}>
                       <Trophy className="mr-2 h-4 w-4" />
                       {state !== "collapsed" && <span>Wedstrijdavond beheer</span>}
@@ -163,7 +187,7 @@ export function AppSidebar() {
                   <SidebarMenuButton asChild>
                     <NavLink to="/bar-duties" className={getNavCls} onClick={handleNavClick}>
                       <Beer className="mr-2 h-4 w-4" />
-                      {state !== "collapsed" && <span>Bardiensten</span>}
+                      {state !== "collapsed" && <span>Bardiensten indelen</span>}
                     </NavLink>
                   </SidebarMenuButton>
                 </SidebarMenuItem>

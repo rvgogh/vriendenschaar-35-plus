@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "@/components/ui/sonner";
 import { PlayerStatus, TrainingAttendanceStatus, EventAttendanceStatus } from "@/types";
 import { useMyPlayer, useUpcomingMatches, useUpcomingTrainings, useUpcomingEvents, useTodaysTrainings } from "@/hooks/useData";
-import { formatDate } from "@/lib/datetime";
+import { amsterdamDate, formatDate } from "@/lib/datetime";
 import { canPlayMatch, canGuestMatch, countMatchStatuses, isMatchCancelled, matchTeamFilterValue, matchTeamLabel, usesMatchTeams } from "@/lib/matchHelpers";
 import type { Match } from '@/types';
 import MatchStatusBadge from "@/components/MatchStatusBadge";
@@ -194,12 +194,10 @@ const Index = () => {
   const { data: myNextBarDuty } = useQuery({
     queryKey: ['myNextBarDuty', myPlayer?.id],
     queryFn: async () => {
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
       const { data, error } = await supabase
         .from('bar_duties')
         .select('*')
-        .gte('duty_date', today.toISOString().split('T')[0])
+        .gte('duty_date', amsterdamDate())
         .or(`player_one_id.eq.${myPlayer!.id},player_two_id.eq.${myPlayer!.id}`)
         .order('duty_date', { ascending: true })
         .limit(1);
@@ -217,7 +215,7 @@ const Index = () => {
   const upcomingEvent = upcomingEvents[0];
 
   // GPS verification for today's trainings - use todaysTrainings which includes trainings after their start time
-  const todaysTraining = todaysTrainings[0];
+  const todaysTraining = todaysTrainings.find((t) => !t.cancelled);
   const trainingIdsToVerify = todaysTraining ? [todaysTraining.id] : [];
   
   // Check if GPS button should be visible (training day between 19:00 and 23:00, or always for superusers)
@@ -410,6 +408,9 @@ const Index = () => {
                           })}
                         </p>
                       </div>
+                      {upcomingTraining.cancelled ? (
+                        <span className="rounded-full bg-destructive px-3 py-1 text-sm font-medium text-destructive-foreground">Afgelast</span>
+                      ) : (
                       <div className="flex gap-1" onClick={(e) => e.stopPropagation()}>
                         <Button 
                           variant='outline'
@@ -428,17 +429,22 @@ const Index = () => {
                           ❌
                         </Button>
                       </div>
+                      )}
                     </div>
                     <div className="mt-2 pt-2 border-t">
+                      {upcomingTraining.cancelled ? (
+                        <p className="text-sm text-muted-foreground">Deze training gaat niet door.</p>
+                      ) : (
                       <div className="flex items-center justify-between">
                         <span className="text-sm text-muted-foreground">
                           {trainingStatusCounts?.yesCount || 0} speler(s) aanwezig
                         </span>
                         <TrainingStatusIndicator yesCount={trainingStatusCounts?.yesCount || 0} />
                       </div>
+                      )}
                     </div>
                   </div>
-                  {publishedPlan && (
+                  {publishedPlan && !upcomingTraining.cancelled && (
                     <div onClick={(e) => e.stopPropagation()}>
                       <Button asChild variant="outline" className="w-full">
                         <Link to={`/training/${upcomingTraining.id}`}>

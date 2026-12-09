@@ -130,7 +130,10 @@ const TrainingCard = ({ training, myPlayer, onStatusChange, isPast = false }: {
         <CardTitle className="flex items-center gap-3">
           <Calendar className="h-6 w-6 text-primary" />
           <div>
-            <div className="text-xl">Training</div>
+            <div className="flex items-center gap-2 text-xl">
+              Training
+              {training.cancelled && <span className="rounded-full bg-destructive px-3 py-0.5 text-sm font-medium text-destructive-foreground">Afgelast</span>}
+            </div>
             <div className="text-lg text-muted-foreground font-normal">
               {training.training_at ? formatDateTime(training.training_at) : 'Datum onbekend'}
             </div>
@@ -138,7 +141,7 @@ const TrainingCard = ({ training, myPlayer, onStatusChange, isPast = false }: {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        {publishedPlan && (
+        {publishedPlan && !training.cancelled && (
           <Button asChild variant="outline" className="w-full">
             <Link to={`/training/${training.id}`}>
               <ClipboardList className="mr-2 h-4 w-4" />
@@ -152,7 +155,7 @@ const TrainingCard = ({ training, myPlayer, onStatusChange, isPast = false }: {
             <h4 className="text-sm font-semibold mb-3 text-muted-foreground">Mijn status</h4>
             <div className="flex items-center justify-between p-3 bg-card rounded-lg border">
               <span className="font-medium">{myPlayer.name}</span>
-              {isPast ? (
+              {isPast || training.cancelled ? (
                 <span className="text-lg">
                   {myStatus === 'YES' ? '🍆' : myStatus === 'NO' ? '❌' : '➖'}
                 </span>

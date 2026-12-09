@@ -500,6 +500,7 @@ Deno.serve(async (req) => {
       const { data: trainingsData, error: trainingsError } = await supabaseClient
         .from('trainings')
         .select('*')
+        .eq('cancelled', false)
         .gte('training_at', new Date(Date.now() + (REMINDER_DAYS_AHEAD - 1) * DAY_MS).toISOString())
         .lte('training_at', new Date(Date.now() + (REMINDER_DAYS_AHEAD + 1) * DAY_MS).toISOString());
 
