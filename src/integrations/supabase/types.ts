@@ -204,6 +204,28 @@ export type Database = {
           },
         ]
       }
+      match_teams: {
+        Row: {
+          ends_on: string | null
+          id: number
+          name: string
+          starts_on: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          ends_on?: string | null
+          id: number
+          name: string
+          starts_on?: string | null
+        }
+        Update: {
+          ends_on?: string | null
+          id?: number
+          name?: string
+          starts_on?: string | null
+        }
+        Relationships: []
+      }
       matches: {
         Row: {
           arrival_time: string | null
@@ -245,6 +267,13 @@ export type Database = {
             columns: ["season_id"]
             isOneToOne: false
             referencedRelation: "seasons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "matches_team_fkey"
+            columns: ["team"]
+            isOneToOne: false
+            referencedRelation: "match_teams"
             referencedColumns: ["id"]
           },
         ]
@@ -366,7 +395,15 @@ export type Database = {
           name?: string
           user_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "players_match_team_fkey"
+            columns: ["match_team"]
+            isOneToOne: false
+            referencedRelation: "match_teams"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
@@ -722,6 +759,7 @@ export type Database = {
         Args: { _enabled: boolean; _player_id: number }
         Returns: undefined
       }
+      dutch_date: { Args: { _day: string }; Returns: string }
       get_my_access_status: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -746,8 +784,13 @@ export type Database = {
       }
       is_my_player: { Args: { _player_id: number }; Returns: boolean }
       is_trainer: { Args: { _user_id: string }; Returns: boolean }
+      match_team_active: {
+        Args: { _day: string; _team: number }
+        Returns: boolean
+      }
       set_my_level: { Args: { _tier: string }; Returns: undefined }
       set_my_positions: { Args: { _positions: string[] }; Returns: undefined }
+      uses_match_teams: { Args: { _day: string }; Returns: boolean }
     }
     Enums: {
       app_role: "user" | "superuser" | "trainer"
