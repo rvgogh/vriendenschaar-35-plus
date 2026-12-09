@@ -719,6 +719,10 @@ export type Database = {
         Args: { _enabled: boolean; _player_id: number }
         Returns: undefined
       }
+      get_my_access_status: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       get_my_level: { Args: Record<PropertyKey, never>; Returns: string }
       get_my_player: {
         Args: Record<PropertyKey, never>
