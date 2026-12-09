@@ -647,17 +647,20 @@ export type Database = {
       }
       trainings: {
         Row: {
+          cancelled: boolean
           id: number
           season_id: number | null
           training_at: string
         }
         ComputedFields: never
         Insert: {
+          cancelled?: boolean
           id?: number
           season_id?: number | null
           training_at: string
         }
         Update: {
+          cancelled?: boolean
           id?: number
           season_id?: number | null
           training_at?: string
