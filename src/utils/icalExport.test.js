@@ -1,4 +1,13 @@
-import { test, expect } from 'bun:test';
+import { test, expect, beforeAll, afterAll } from 'bun:test';
+
+// Match times are Dutch wall-clock times and the export converts them with the
+// device's time zone. Pin the zone so the test gives the same result on every machine.
+const originalTz = process.env.TZ;
+beforeAll(() => { process.env.TZ = 'Europe/Amsterdam'; });
+afterAll(() => {
+  if (originalTz === undefined) delete process.env.TZ;
+  else process.env.TZ = originalTz;
+});
 import { generateICalForMatches } from './icalExport';
 
 test('two teams on one date retain separate times and locations in calendar export', () => {
@@ -13,6 +22,16 @@ test('two teams on one date retain separate times and locations in calendar expo
   expect(content).toContain('SUMMARY:Wedstrijd team 2 - Voetbalavond');
   expect(content).toContain('LOCATION:Vriendenschaar');
   expect(content).toContain('LOCATION:Schalkwijk');
-  expect(content).toContain('DTSTART:20270319T193000Z');
-  expect(content).toContain('DTSTART:20270319T200000Z');
+  // 19 March 2027 is winter time (UTC+1): 19:30 and 20:00 in the Netherlands
+  expect(content).toContain('DTSTART:20270319T183000Z');
+  expect(content).toContain('DTSTART:20270319T190000Z');
+});
+
+test('summer time matches are exported one more hour earlier in UTC', () => {
+  const content = generateICalForMatches([
+    { id: 40, opponent: 'Zomeravond', team: 1, location: 'Vriendenschaar', match_date: '2027-06-04T00:00:00Z', start_time: '19:30', arrival_time: '18:45' },
+  ]);
+  // 4 June 2027 is summer time (UTC+2)
+  expect(content).toContain('DTSTART:20270604T173000Z');
+  expect(content).toContain('DTEND:20270604T193000Z');
 });
