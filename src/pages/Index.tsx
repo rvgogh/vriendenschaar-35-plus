@@ -18,6 +18,7 @@ import { AttendanceButtons } from "@/components/AttendanceButtons";
 import TrainingStatusIndicator from "@/components/TrainingStatusIndicator";
 import { useGpsVerificationForMultipleTrainings } from "@/hooks/useGpsVerification";
 import GpsVerificationButton from "@/components/GpsVerificationButton";
+import { NotificationPrompt } from "@/components/NotificationPrompt";
 import { useUserRole } from "@/hooks/useUserRole";
 import { fetchPlan } from "@/lib/trainingDb";
 import { fetchActivityPlayers, fetchTrainingAttendance } from '@/lib/activityDb';
@@ -358,6 +359,8 @@ const Index = () => {
           <h1 className="text-4xl font-bold text-primary mb-2">Welkom {myPlayer.name}</h1>
           <p className="text-muted-foreground">Bekijk je aanwezigheid voor komende activiteiten</p>
         </div>
+
+        <NotificationPrompt />
 
         {/* GPS Verification Button - visible on training days 19:00-23:00 */}
         {showGpsButton && myPlayer && todaysTraining && (

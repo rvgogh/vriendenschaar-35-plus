@@ -10,6 +10,14 @@ const VAPID_PUBLIC_KEY = Deno.env.get('VAPID_PUBLIC_KEY') || '';
 const VAPID_PRIVATE_KEY = Deno.env.get('VAPID_PRIVATE_KEY') || '';
 const VAPID_SUBJECT = 'mailto:rvgogh@outlook.com';
 
+// Trainings are planned in Dutch time; the edge runtime runs in UTC.
+const TIME_ZONE = 'Europe/Amsterdam';
+const REMINDER_DAYS_AHEAD = 2;
+const DAY_MS = 24 * 60 * 60 * 1000;
+// Calendar date (YYYY-MM-DD) of an instant in Dutch time.
+const amsterdamDay = (date: Date): string =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
+
 interface PushSubscription {
   user_id: string;
   endpoint: string;
@@ -385,11 +393,10 @@ Deno.serve(async (req) => {
     let requestBody: any = {};
     try {
       if (req.method === 'POST') {
+        // Never log the body: it carries cron_secret.
         const text = await req.text();
-        console.log('Raw request body:', text);
         if (text) {
           requestBody = JSON.parse(text);
-          console.log('Parsed request body:', JSON.stringify(requestBody));
         }
       }
     } catch (e) {
@@ -478,40 +485,31 @@ Deno.serve(async (req) => {
 
     // In test mode, skip training check and send test notifications
     let trainings = [];
-    
+
     if (isTestMode) {
       console.log('Test mode: sending test notifications');
-      // Create a fake training for test purposes
       trainings = [{
         id: 'test',
         training_at: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(),
       }];
     } else {
-      console.log('Checking for trainings today, tomorrow, and in 2 days...');
+      // One reminder per training, two days ahead, by the Dutch calendar date (the runtime is UTC).
+      const targetDay = amsterdamDay(new Date(Date.now() + REMINDER_DAYS_AHEAD * DAY_MS));
+      console.log(`Checking for trainings on ${targetDay}`);
 
-      // Calculate date range: today through 2 days from now
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-
-      const twoDaysFromNow = new Date(today);
-      twoDaysFromNow.setDate(twoDaysFromNow.getDate() + 2);
-      const twoDaysEnd = new Date(twoDaysFromNow);
-      twoDaysEnd.setHours(23, 59, 59, 999);
-
-      // Get trainings happening today, tomorrow, or in 2 days
       const { data: trainingsData, error: trainingsError } = await supabaseClient
         .from('trainings')
         .select('*')
-        .gte('training_at', today.toISOString())
-        .lte('training_at', twoDaysEnd.toISOString());
+        .gte('training_at', new Date(Date.now() + (REMINDER_DAYS_AHEAD - 1) * DAY_MS).toISOString())
+        .lte('training_at', new Date(Date.now() + (REMINDER_DAYS_AHEAD + 1) * DAY_MS).toISOString());
 
       if (trainingsError) {
         console.error('Error fetching trainings:', trainingsError);
         throw trainingsError;
       }
 
-      trainings = trainingsData || [];
-      console.log(`Found ${trainings.length} trainings in the next 0-2 days`);
+      trainings = (trainingsData || []).filter((t) => amsterdamDay(new Date(t.training_at)) === targetDay);
+      console.log(`Found ${trainings.length} trainings on ${targetDay}`);
 
       if (trainings.length === 0) {
         return new Response(
@@ -540,28 +538,52 @@ Deno.serve(async (req) => {
       );
     }
 
+    // Real reminders go only to active (not archived) players who have not responded yet.
+    const activePlayerByUser = new Map<string, number>();
+    const respondedKeys = new Set<string>();
+    if (!isTestMode) {
+      const { data: players, error: playersError } = await supabaseClient
+        .from('players')
+        .select('id, user_id')
+        .not('user_id', 'is', null)
+        .is('archived_at', null);
+      if (playersError) throw playersError;
+      for (const player of players || []) activePlayerByUser.set(player.user_id, player.id);
+
+      const { data: statuses, error: statusesError } = await supabaseClient
+        .from('training_statuses')
+        .select('training_id, player_id, status')
+        .in('training_id', trainings.map((t) => t.id));
+      if (statusesError) throw statusesError;
+      for (const row of statuses || []) {
+        if (row.status !== 'UNKNOWN') respondedKeys.add(`${row.training_id}:${row.player_id}`);
+      }
+    }
+    const shouldRemind = (userId: string, trainingId: number | string): boolean => {
+      if (isTestMode) return true;
+      const playerId = activePlayerByUser.get(userId);
+      return playerId !== undefined && !respondedKeys.has(`${trainingId}:${playerId}`);
+    };
+
     // Send notifications to all subscribers
     let successCount = 0;
     let failureCount = 0;
 
     for (const subscription of subscriptions) {
       for (const training of trainings) {
+        if (!shouldRemind(subscription.user_id, training.id)) continue;
         try {
           const trainingDate = new Date(training.training_at);
-          const nowDate = new Date();
-          nowDate.setHours(0, 0, 0, 0);
-          const trainingDay = new Date(trainingDate);
-          trainingDay.setHours(0, 0, 0, 0);
-          const daysUntil = Math.round((trainingDay.getTime() - nowDate.getTime()) / (1000 * 60 * 60 * 24));
-          
           const formattedDate = trainingDate.toLocaleDateString('nl-NL', {
             weekday: 'long',
             day: 'numeric',
             month: 'long',
+            timeZone: TIME_ZONE,
           });
           const formattedTime = trainingDate.toLocaleTimeString('nl-NL', {
             hour: '2-digit',
             minute: '2-digit',
+            timeZone: TIME_ZONE,
           });
 
           const payload = isTestMode ? {
@@ -574,15 +596,11 @@ Deno.serve(async (req) => {
               url: '/my-training',
             },
           } : {
-            title: daysUntil === 0 ? 'Training Vandaag!' : 'Training Herinnering',
-            body: daysUntil === 0
-              ? `Vandaag training om ${formattedTime}. Vergeet niet je aanwezigheid aan te geven!`
-              : daysUntil === 1
-                ? `Morgen training om ${formattedTime}. Vergeet niet je aanwezigheid aan te geven!`
-                : `Training op ${formattedDate} om ${formattedTime}. Vergeet niet je aanwezigheid aan te geven!`,
+            title: 'Training Herinnering',
+            body: `Training op ${formattedDate} om ${formattedTime}. Vergeet niet je aanwezigheid aan te geven!`,
             icon: '/icon-192x192.png',
             badge: '/icon-192x192.png',
-            tag: `training-${training.id}-d${daysUntil}`,
+            tag: `training-${training.id}`,
             data: {
               url: '/my-training',
               trainingId: training.id,

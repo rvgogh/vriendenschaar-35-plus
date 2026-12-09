@@ -18,7 +18,6 @@ import NotFound from "./pages/NotFound";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import LoginButton from "@/components/LoginButton";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { NotificationPrompt } from "@/components/NotificationPrompt";
 import BarDutiesPage from "./pages/BarDutiesPage";
 import BarDutiesPublicPage from "./pages/BarDutiesPublicPage";
 import TrainingPlansPage from "./pages/TrainingPlansPage";
@@ -39,8 +38,7 @@ const App = () => (
     <ThemeProvider attribute="class" defaultTheme="dark" enableSystem>
       <AuthProvider>
         <TooltipProvider>
-          <Toaster />
-          <NotificationPrompt />
+          <Toaster position="top-center" />
           <BrowserRouter>
             <Routes>
               <Route path="/auth" element={<AuthPage />} />
